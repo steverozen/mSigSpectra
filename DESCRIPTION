@@ -1,7 +1,7 @@
 Package: mSigSpectra
 Type: Package
 Title: Build Mutational-Spectrum Catalogs from Variant Call Format Files
-Version: 0.1.3
+Version: 0.1.3.9000
 Authors@R: c(person(given = "Steve",
                     family = "Rozen",
                     role = c("aut", "cre"),

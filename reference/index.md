@@ -2,6 +2,8 @@
 
 ## All functions
 
+- [`add_dna_region()`](https://steverozen.github.io/mSigSpectra/reference/add_dna_region.md)
+  : Label each variant as genic or intergenic
 - [`add_seq_context()`](https://steverozen.github.io/mSigSpectra/reference/add_seq_context.md)
   : Add flanking sequence context to a VCF data frame
 - [`add_transcript_strand()`](https://steverozen.github.io/mSigSpectra/reference/add_transcript_strand.md)
@@ -22,6 +24,8 @@
   transcript strand
 - [`as_catalog()`](https://steverozen.github.io/mSigSpectra/reference/as_catalog.md)
   : Turn a numeric matrix into a mutational-spectrum catalog
+- [`build_one_file_rosetta()`](https://steverozen.github.io/mSigSpectra/reference/build_one_file_rosetta.md)
+  : Build a one-file indel "Rosetta stone" Excel table
 - [`catalog_attrs()`](https://steverozen.github.io/mSigSpectra/reference/catalog_attrs.md)
   : Report the attributes of an mSigSpectra catalog
 - [`catalog_row_order()`](https://steverozen.github.io/mSigSpectra/reference/catalog_row_order.md)

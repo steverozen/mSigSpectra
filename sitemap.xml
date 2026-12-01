@@ -1,10 +1,12 @@
 <urlset xmlns = 'http://www.sitemaps.org/schemas/sitemap/0.9'>
 <url><loc>https://steverozen.github.io/mSigSpectra/404.html</loc></url>
+<url><loc>https://steverozen.github.io/mSigSpectra/TODO.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/articles/index.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/articles/mSigSpectra.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/authors.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/index.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/news/index.html</loc></url>
+<url><loc>https://steverozen.github.io/mSigSpectra/reference/add_dna_region.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/add_seq_context.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/add_transcript_strand.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/all.abundance.html</loc></url>
@@ -14,6 +16,7 @@
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/annotate_id_vcf.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/annotate_sbs_or_dbs_vcf.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/as_catalog.html</loc></url>
+<url><loc>https://steverozen.github.io/mSigSpectra/reference/build_one_file_rosetta.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/catalog_attrs.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/catalog_row_order.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/categorize_1_justified_indel.html</loc></url>

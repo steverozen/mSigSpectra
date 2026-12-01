@@ -115,6 +115,21 @@ new_cols
 #> [7] "POS2"                  "bothstrand"            "count"
 ```
 
+A variant in more than one transcript gets one row per transcript, so
+the annotated table can have more rows than the input. Each row has the
+strand of its own transcript, so a variant with `bothstrand` TRUE has
+rows with both `"+"` and `"-"`. The catalog builders below remove these
+duplicate rows before counting. If you count variants yourself, count
+unique `CHROM`, `POS`, `REF` and `ALT`.
+
+``` r
+
+c(rows = nrow(sbs_ann),
+  variants = nrow(unique(sbs_ann, by = c("CHROM", "POS", "REF", "ALT"))))
+#>     rows variants 
+#>      806      798
+```
+
 ## 6. Build SBS catalogs
 
 A catalog is a single-column numeric matrix with attributes (no S3
@@ -203,9 +218,14 @@ plot_SBS1536(cat1536, plot_title = "Strelka.SBS.GRCh37.s1 — SBS1536")
 ## 8. Build and plot ID catalogs
 
 The Strelka indel VCF goes through
-[`annotate_id_vcf()`](https://steverozen.github.io/mSigSpectra/reference/annotate_id_vcf.md),
-which left-justifies each indel, extracts the local repeat /
-microhomology context, and emits the three classification strings
+[`annotate_id_vcf()`](https://steverozen.github.io/mSigSpectra/reference/annotate_id_vcf.md).
+In a repeat or a microhomology, the same indel can be written at several
+positions, so
+[`annotate_id_vcf()`](https://steverozen.github.io/mSigSpectra/reference/annotate_id_vcf.md)
+first left-justifies each indel: it moves the indel to the leftmost
+equivalent position, which gives each indel one canonical `POS`, and
+records the move in `pos_shift`. It then extracts the local repeat /
+microhomology context and emits the three classification strings
 (`COSMIC_83`, `Koh_89`, `Koh_476`). Like
 [`annotate_sbs_or_dbs_vcf()`](https://steverozen.github.io/mSigSpectra/reference/annotate_sbs_or_dbs_vcf.md)
 it returns a list of `annotated.vcf` + `discarded.variants`.

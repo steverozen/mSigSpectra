@@ -5,6 +5,22 @@
 #' reference genome, optionally annotates transcript strand, and categorizes
 #' each justified indel into the COSMIC 83, Koh 89, and Koh 476 schemes.
 #'
+#' **The position of an indel is not always well defined.** In a repeat,
+#' and for a deletion with microhomology, the same mutation can be written
+#' at several positions. For example, in the reference sequence `TAGGGGC`,
+#' deleting any one of the four Gs gives the same sequence, `TAGGGC`, so a
+#' VCF can write that deletion at the T before the first G (`REF = "TG"`)
+#' or at any of the first three Gs (`REF = "GG"`). Variant callers and
+#' simulators differ in which position they write. For example,
+#' SigProfilerSimulator writes 1-bp deletions in a repeat at the right end
+#' of the run. To give each indel one canonical position, this function
+#' left-justifies (left-aligns) each indel: it moves the indel to the
+#' leftmost position that gives the same sequence and rewrites `POS`,
+#' `REF` and `ALT` to match. `pos_shift` is how far `POS` moved, so the
+#' original position is `POS + pos_shift`. All later steps, including
+#' transcript-strand annotation and classification, use the left-justified
+#' `POS`, `REF` and `ALT`.
+#'
 #' @param vcf An in-memory ID VCF as a `data.frame` / `data.table`. Expects
 #'   a "context base" to the left of the indel, e.g. `REF = "ACG"`,
 #'   `ALT = "A"` (deletion of `CG`) or `REF = "A"`, `ALT = "ACC"` (insertion

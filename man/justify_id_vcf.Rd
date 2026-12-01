@@ -55,6 +55,23 @@ Add sequence context and transcript information to an in-memory ID
 (insertion/deletion) VCF, and confirm that they match the given reference
 genome
 }
+\details{
+\strong{The position of an indel is not always well defined.} In a repeat,
+and for a deletion with microhomology, the same mutation can be written
+at several positions. For example, in the reference sequence \code{TAGGGGC},
+deleting any one of the four Gs gives the same sequence, \code{TAGGGC}, so a
+VCF can write that deletion at the T before the first G (\code{REF = "TG"})
+or at any of the first three Gs (\code{REF = "GG"}). Variant callers and
+simulators differ in which position they write. For example,
+SigProfilerSimulator writes 1-bp deletions in a repeat at the right end
+of the run. To give each indel one canonical position, this function
+left-justifies (left-aligns) each indel: it moves the indel to the
+leftmost position that gives the same sequence and rewrites \code{POS},
+\code{REF} and \code{ALT} to match. \code{pos_shift} is how far \code{POS} moved, so the
+original position is \code{POS + pos_shift}. All later steps, including
+transcript-strand annotation and classification, use the left-justified
+\code{POS}, \code{REF} and \code{ALT}.
+}
 \examples{
 # See tests/testthat/test_indel_classification.R for an end-to-end example
 # against a real Strelka ID VCF.

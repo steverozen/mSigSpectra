@@ -159,10 +159,14 @@ plot_SBS1536(cat1536, plot_title = "Strelka.SBS.GRCh37.s1 — SBS1536")
 
 ## 8. Build and plot ID catalogs
 
-The Strelka indel VCF goes through `annotate_id_vcf()`, which
-left-justifies each indel, extracts the local repeat / microhomology
-context, and emits the three classification strings (`COSMIC_83`,
-`Koh_89`, `Koh_476`). Like `annotate_sbs_or_dbs_vcf()` it returns a
+The Strelka indel VCF goes through `annotate_id_vcf()`. In a repeat or
+a microhomology, the same indel can be written at several positions, so
+`annotate_id_vcf()` first left-justifies each indel: it moves the indel
+to the leftmost equivalent position, which gives each indel one
+canonical `POS`, and records the move in `pos_shift`. It then extracts
+the local repeat / microhomology context and emits the three
+classification strings (`COSMIC_83`, `Koh_89`, `Koh_476`). Like
+`annotate_sbs_or_dbs_vcf()` it returns a
 list of `annotated.vcf` + `discarded.variants`.
 
 ```{r id-pipeline}

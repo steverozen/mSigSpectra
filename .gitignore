@@ -16,3 +16,6 @@ inst/doc/
 
 # LibreOffice lock files
 .~lock.*#
+
+# Per-sample outputs from real tumors (controlled-access data), never commit
+development/one_file_rosetta_output/

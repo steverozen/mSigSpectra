@@ -113,6 +113,18 @@ new_cols <- setdiff(colnames(sbs_ann), colnames(sbs_split$SBS))
 new_cols
 ```
 
+A variant in more than one transcript gets one row per transcript, so
+the annotated table can have more rows than the input. Each row has the
+strand of its own transcript, so a variant with `bothstrand` TRUE has
+rows with both `"+"` and `"-"`. The catalog builders below remove these
+duplicate rows before counting. If you count variants yourself, count
+unique `CHROM`, `POS`, `REF` and `ALT`.
+
+```{r count-rows}
+c(rows = nrow(sbs_ann),
+  variants = nrow(unique(sbs_ann, by = c("CHROM", "POS", "REF", "ALT"))))
+```
+
 ## 6. Build SBS catalogs
 
 A catalog is a single-column numeric matrix with attributes (no S3

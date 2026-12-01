@@ -29,9 +29,12 @@
 #' @return A list with:
 #'   * `annotated.vcf`: the input VCF with new columns `seq.context`,
 #'     `seq.context.width`, `pos_shift`, `COSMIC_83`, `Koh_89`, `Koh_476`,
-#'     and (when transcript ranges are available) `trans.strand` /
-#'     `bothstrand`. If the environment variable `MSIGSPECTRA_ADD_DNA_REGION`
-#'     is `TRUE`, also `dna.region` (see [add_dna_region()]).
+#'     and (when transcript ranges are available) the transcript columns of
+#'     [add_transcript_strand()], including `trans.strand` and `bothstrand`.
+#'     **An indel in more than one transcript has one row per transcript**,
+#'     so `annotated.vcf` can have more rows than `vcf` (see
+#'     [add_transcript_strand()]). To add a genic / intergenic label, call
+#'     [add_dna_region()] on it.
 #'   * `discarded.variants`: rows that could not be justified, or `NULL` if
 #'     none were discarded.
 #'
@@ -77,12 +80,6 @@ annotate_id_vcf <- function(vcf,
   indel_info_df <- data.table::rbindlist(cats, fill = TRUE)
   ann <- cbind(ann, indel_info_df)
 
-  # Experimental: add dna.region only when the environment variable
-  # MSIGSPECTRA_ADD_DNA_REGION is TRUE, until we know what it breaks.
-  if (isTRUE(as.logical(Sys.getenv("MSIGSPECTRA_ADD_DNA_REGION", "FALSE")))) {
-    ann <- add_dna_region(ann)
-  }
-
   list(annotated.vcf = ann, discarded.variants = discarded)
 }
 
@@ -92,9 +89,6 @@ annotate_id_vcf <- function(vcf,
 #' `CreateOneColIDMatrix()`. A variant is genic (`"G"`) if it falls within a
 #' transcript, that is, if `trans.strand` is `"+"` or `"-"`, and intergenic
 #' (`"I"`) otherwise. A variant within transcripts on both strands is genic.
-#'
-#' [annotate_id_vcf()] calls this only when the environment variable
-#' `MSIGSPECTRA_ADD_DNA_REGION` is `TRUE`.
 #'
 #' @param vcf A `data.frame` / `data.table` annotated by
 #'   [add_transcript_strand()], so that it has a `trans.strand` column.

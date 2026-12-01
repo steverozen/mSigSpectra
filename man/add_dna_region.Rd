@@ -21,7 +21,3 @@ Port of the \code{dna.region} column that ICAMS computes in
 transcript, that is, if \code{trans.strand} is \code{"+"} or \code{"-"}, and intergenic
 (\code{"I"}) otherwise. A variant within transcripts on both strands is genic.
 }
-\details{
-\code{\link[=annotate_id_vcf]{annotate_id_vcf()}} calls this only when the environment variable
-\code{MSIGSPECTRA_ADD_DNA_REGION} is \code{TRUE}.
-}

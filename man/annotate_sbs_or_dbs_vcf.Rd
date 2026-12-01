@@ -33,8 +33,11 @@ window (default 10 → 21-base window).}
 A list with:
 \itemize{
 \item \code{annotated.vcf}: the input VCF with new columns \verb{seq.<N>bases} and
-(when transcript ranges are available) \code{trans.strand} /
-\code{bothstrand}.
+(when transcript ranges are available) the transcript columns of
+\code{\link[=add_transcript_strand]{add_transcript_strand()}}, including \code{trans.strand} and \code{bothstrand}.
+\strong{A variant in more than one transcript has one row per
+transcript}, so \code{annotated.vcf} can have more rows than \code{vcf} (see
+\code{\link[=add_transcript_strand]{add_transcript_strand()}}).
 \item \code{discarded.variants}: currently always \code{NULL} for this path
 (included for symmetry with \code{\link[=annotate_id_vcf]{annotate_id_vcf()}}).
 }

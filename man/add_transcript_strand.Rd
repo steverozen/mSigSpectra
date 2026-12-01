@@ -20,18 +20,54 @@ columns \code{chrom}, \code{start}, \code{end}, \code{strand}, \code{Ensembl.gen
 \item{name_of_vcf}{Optional VCF name used in warning/error messages.}
 }
 \value{
-A \code{data.table} with the annotation columns added (left-join
-semantics: variants outside any transcript have \code{NA} values).
+A \code{data.table} with the annotation columns added, with one row
+per transcript a variant falls in (see Details). A variant outside any
+transcript keeps one row, with \code{NA} in the transcript columns and
+\code{bothstrand} FALSE.
 }
 \description{
-For each variant, finds overlapping transcripts in \code{trans_ranges} via
-\code{\link[GenomicRanges:findOverlaps]{GenomicRanges::findOverlaps()}} with \code{type = "within"}, and appends
-columns \code{trans.start.pos}, \code{trans.end.pos}, \code{trans.strand},
+For each variant, finds the transcripts in \code{trans_ranges} that contain
+its \code{POS}, via \code{\link[GenomicRanges:findOverlaps]{GenomicRanges::findOverlaps()}} with \code{type = "within"},
+and appends columns \code{trans.start.pos}, \code{trans.end.pos}, \code{trans.strand},
 \code{trans.Ensembl.gene.ID}, \code{trans.gene.symbol}, plus \code{bothstrand} (TRUE if
-the variant falls on transcripts from both strands) and \code{count} (number
-of overlapping transcripts).
+the variant falls in transcripts on both strands) and \code{count} (number of
+transcripts the variant falls in).
 }
 \details{
+\strong{A variant in more than one transcript gets one row per transcript}, so
+the output can have more rows than \code{df}. The rows of one variant differ
+only in the transcript columns, and each has its own transcript's
+strand in \code{trans.strand}. So a variant with \code{bothstrand} TRUE has some
+rows with \code{trans.strand} \code{"+"} and some with \code{"-"}. Count variants on
+unique \code{CHROM}, \code{POS}, \code{REF} and \code{ALT}, not on rows. The catalog builders
+(\code{\link[=vcf_to_sbs_catalog]{vcf_to_sbs_catalog()}}, \code{\link[=vcf_to_dbs_catalog]{vcf_to_dbs_catalog()}} and
+\code{\link[=vcf_to_id_catalog]{vcf_to_id_catalog()}}) remove these duplicates before counting, and
+leave variants with \code{bothstrand} TRUE out of the stranded catalogs.
+
+Only \code{POS} is matched against the transcripts: a variant is in a
+transcript if and only if \code{POS} is between the transcript's start and end
+(inclusive, in genomic coordinates, so the transcript's strand does not
+matter). The other bases of the variant are not considered. For an indel,
+\code{POS} is the base before the inserted or deleted bases (the "context
+base" of the VCF), which is not itself mutated. So, for a deletion that
+crosses a transcript boundary:
+\itemize{
+\item If \code{POS} is in the transcript, the deletion is in the transcript, even
+if all the deleted bases are outside it (\code{POS} is the transcript's last
+base).
+\item If \code{POS} is outside the transcript, the deletion is not in the
+transcript, even if all the deleted bases are inside it (\code{POS} is the
+base before the transcript's first base).
+}
+
+Both cases are known problems: the result should depend on the inserted
+or deleted bases, not on the context base, so the first case should not
+count as in the transcript and the second should. Also, \code{\link[=annotate_id_vcf]{annotate_id_vcf()}}
+calls this after left-aligning each indel, so \code{POS} is the context base
+of the left-aligned indel, and left-alignment can move \code{POS} across a
+transcript boundary. ICAMS has the same behavior. It is kept in this
+version for consistency and will be fixed in a later release.
+
 If \code{trans_ranges} is \code{NULL} and no shipped table is available for the
 given \code{ref_genome}, returns \code{df} as a \code{data.table} unchanged (no strand
 columns added). If \code{df} has zero rows, it is returned unchanged.

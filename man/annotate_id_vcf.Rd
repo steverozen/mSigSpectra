@@ -50,9 +50,12 @@ A list with:
 \itemize{
 \item \code{annotated.vcf}: the input VCF with new columns \code{seq.context},
 \code{seq.context.width}, \code{pos_shift}, \code{COSMIC_83}, \code{Koh_89}, \code{Koh_476},
-and (when transcript ranges are available) \code{trans.strand} /
-\code{bothstrand}. If the environment variable \code{MSIGSPECTRA_ADD_DNA_REGION}
-is \code{TRUE}, also \code{dna.region} (see \code{\link[=add_dna_region]{add_dna_region()}}).
+and (when transcript ranges are available) the transcript columns of
+\code{\link[=add_transcript_strand]{add_transcript_strand()}}, including \code{trans.strand} and \code{bothstrand}.
+\strong{An indel in more than one transcript has one row per transcript},
+so \code{annotated.vcf} can have more rows than \code{vcf} (see
+\code{\link[=add_transcript_strand]{add_transcript_strand()}}). To add a genic / intergenic label, call
+\code{\link[=add_dna_region]{add_dna_region()}} on it.
 \item \code{discarded.variants}: rows that could not be justified, or \code{NULL} if
 none were discarded.
 }

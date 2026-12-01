@@ -20,8 +20,11 @@
 #'
 #' @return A list with:
 #'   * `annotated.vcf`: the input VCF with new columns `seq.<N>bases` and
-#'     (when transcript ranges are available) `trans.strand` /
-#'     `bothstrand`.
+#'     (when transcript ranges are available) the transcript columns of
+#'     [add_transcript_strand()], including `trans.strand` and `bothstrand`.
+#'     **A variant in more than one transcript has one row per
+#'     transcript**, so `annotated.vcf` can have more rows than `vcf` (see
+#'     [add_transcript_strand()]).
 #'   * `discarded.variants`: currently always `NULL` for this path
 #'     (included for symmetry with [annotate_id_vcf()]).
 #'

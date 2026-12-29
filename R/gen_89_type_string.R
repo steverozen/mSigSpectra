@@ -1,4 +1,5 @@
-gen_89_type_string = function(arglist) {
+gen_89_type_string = function(arglist,
+                              open_interval_format = TRUE) {
   if (arglist$ins_or_del == "d") {
     INS_OR_DEL = "Del"
   } else {
@@ -6,12 +7,13 @@ gen_89_type_string = function(arglist) {
     INS_OR_DEL = "Ins"
   }
   if (nchar(arglist$ins_or_del_seq) == 1) {
-    return(gen_89_type_Leq1(arglist, INS_OR_DEL))
+    return(gen_89_type_Leq1(arglist, INS_OR_DEL, open_interval_format))
   }
   gen_89_type_Lgt1(arglist, INS_OR_DEL)
 }
 
-gen_89_type_Leq1 = function(arglist, INS_OR_DEL) {
+gen_89_type_Leq1 = function(arglist, INS_OR_DEL,
+                            open_interval_format = TRUE) {
   R = arglist$R
   ins_or_del_seq = arglist$ins_or_del_seq
   pre = arglist$pre
@@ -50,12 +52,35 @@ gen_89_type_Leq1 = function(arglist, INS_OR_DEL) {
       }
       return(paste0(pre, "[Ins(T):R(8,)]", post))
     } else {
-      browser() # an error
+      # Unreachable from categorize_1_justified_indel(), which reverse
+      # complements a single-base A or G to T or C before building the
+      # arglist, so only C and T arrive here. This was a browser() call, which
+      # does not stop a non-interactive run: execution fell through the whole
+      # if-chain and returned the last line's "Del(3,):U(3,):R(3,)", silently
+      # classifying an insertion as a deletion (Steve, 2026-12-28).
+      stop(
+        "cannot generate an 89-category string for a single-base insertion ",
+        "of ", ins_or_del_seq, ". Expected C or T: a single-base A or G must ",
+        "be reverse complemented first, as categorize_1_justified_indel() does."
+      )
     }
   } else if (INS_OR_DEL == "Del") {
     if (ins_or_del_seq == "C") {
       if (R >= 6) {
-        return("Del(C):R(6,9)") ## Sic, closed interval (6,9) here
+        # Koh et al. supplementary table 6 spells this one class with a closed
+        # interval, "Del(C):R(6,9)", although every other open-ended bin in the
+        # 89 classification is written open. catalog_row_order()$ID89 uses the
+        # open form "Del(C):R(6,)", in this package and in mSigPlot, so the
+        # closed form matched no catalog row and was silently dropped by the
+        # join in annot_vcf_to_89_catalog(), losing 0.57% of the variants on
+        # PCAWG breast (Steve, 2026-12-28). Emit the canonical open form.
+        # Pass open_interval_format = FALSE for the published closed spelling,
+        # which is what the legacy annotated VCFs carry.
+        if (open_interval_format) {
+          return("Del(C):R(6,)")
+        } else {
+          return("Del(C):R(6,9)") ## Sic, closed interval (6,9) in Koh et al.
+        }
       } else if (post == "G") {
         return("[Del(C):R(1,5)]G")
       }

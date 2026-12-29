@@ -10,8 +10,12 @@
 #' \enumerate{
 #'   \item Optionally filters to PASS variants.
 #'   \item Removes duplicate positions (warns if ALT alleles differ).
-#'   \item Collapses single-base indels with repeat count \eqn{\ge 9}
-#'     into an \code{"R(9,)"} bin.
+#'   \item Checks that every \code{Koh_476} class string is one of
+#'     \code{catalog_row_order()$ID476}, and stops if not. Annotation
+#'     produced by older code, or under the closed-interval convention
+#'     (\code{"R(5,9)"} rather than \code{"R(5,)"}), fails here. Convert
+#'     it with \code{\link{change_476_type_ids_to_open_intervals}}, or
+#'     re-annotate the VCF.
 #'   \item Tallies counts per Koh 476 category and returns a data frame
 #'     with one row per category (using
 #'     \code{catalog_row_order()$ID476}).
@@ -26,7 +30,14 @@
 #'   returned data frame.
 #'
 #' @param FILTER_PASS If \code{TRUE}, retain only rows where the
-#'   \code{FILTER} column equals \code{"PASS"}.
+#'   \code{FILTER} column equals the literal string \code{"PASS"}, and warn
+#'   if that keeps no rows at all. This is stricter than
+#'   \code{\link{read_vcf}}, whose \code{filter = TRUE} also accepts
+#'   \code{"."} and \code{""}. Callers differ: Strelka and Mutect write
+#'   \code{"PASS"}, while Freebayes and the PCAWG consensus pipeline write
+#'   \code{"."}, so \code{TRUE} discards every row of a PCAWG VCF. Use
+#'   \code{FALSE} when the variants have already been filtered, or when the
+#'   caller does not use \code{"PASS"}.
 #'
 #' @param clip_le_9 Only keep variants with "R" <= 9, to approximate
 #'   PCAWG indel calling.
@@ -38,6 +49,14 @@
 #'   category) and integer mutation counts. Row names are the Koh 476
 #'   category strings; the column name is \code{sample_id}.
 #'
+#'   Two attributes record what the catalog excluded:
+#'   \code{n_uncategorized}, the number of variants dropped because the
+#'   categorizer could not classify them, and \code{uncategorized_types}, the
+#'   distinct sentinel class strings they carried, such as
+#'   \code{"Context_too_short"}. Both are set on every return value, so a
+#'   cohort build can total the discards per sample rather than reading
+#'   \code{\link{message}} output.
+#'
 #' @export
 annot_vcf_to_476_catalog <- function(
   annot_vcf,
@@ -46,11 +65,24 @@ annot_vcf_to_476_catalog <- function(
   do_message = FALSE,
   clip_le_9 = TRUE
 ) {
+  # Tally of variants excluded because the categorizer could not classify
+  # them. Stamped onto every return value, so a cohort build can total the
+  # discards per sample instead of scraping message() output from stderr
+  # (Steve, 2026-12-28).
+  n_uncat <- 0L
+  uncat_types <- character(0)
+
+  with_uncat_attrs <- function(x) {
+    attr(x, "n_uncategorized") <- n_uncat
+    attr(x, "uncategorized_types") <- uncat_types
+    x
+  }
+
   zero_catalog <- function() {
     rn <- catalog_row_order()$ID476
     m <- data.frame(x = rep(0L, length(rn)), row.names = rn)
     colnames(m) <- sample_id
-    m
+    with_uncat_attrs(m)
   }
 
   if (nrow(annot_vcf) == 0) {
@@ -63,31 +95,55 @@ annot_vcf_to_476_catalog <- function(
     return(zero_catalog())
   }
 
-  # Replaced dplyr with data.table for performance:
-  # cleaner_vcf %>%
-  #   dplyr::mutate(
-  #     Koh_476 = if_else(
-  #       R >= 9 &
-  #         stringr::str_detect(
-  #           Koh_476,
-  #           "Del\\(T\\)|Del\\(C\\)|Ins\\(C\\)|Ins\\(T\\)"
-  #         ),
-  #       stringr::str_replace(Koh_476, "R\\d+", "R(9,)"),
-  #       Koh_476
-  #     )
-  #   ) -> update_type_strings
   dt <- data.table::as.data.table(cleaner_vcf)
-  mask <- dt$R >= 9 &
-    grepl(
-      "Del\\(T\\)|Del\\(C\\)|Ins\\(C\\)|Ins\\(T\\)",
-      dt$Koh_476
+
+  # This used to rewrite single-base class strings such as "A[Ins(T):R9]G" to
+  # "A[Ins(T):R(9,)]G" in place. That correction was incomplete and silent: it
+  # matched only Del(T), Del(C), Ins(C) and Ins(T), so closed-interval strings
+  # such as "Del2:U1:R(5,9)" reached the join below, matched no catalog row,
+  # and were discarded with no warning and no count. On PCAWG breast that lost
+  # 2.41% of the variants, concentrated in the multi-base repeat channels
+  # (Steve, 2026-12-28). gen_476_type_string() with open_interval_format = TRUE
+  # now emits "R(9,)" and "R(5,)" directly, so a class string outside
+  # catalog_row_order()$ID476 means the input was annotated by older code or
+  # under the closed-interval convention. Refuse such input instead of
+  # patching part of it: convert the strings with
+  # change_476_type_ids_to_open_intervals(), or re-annotate the VCF.
+  # Variants the categorizer could not classify carry a sentinel string such
+  # as "Context_too_short". Those are excluded from the catalog by design, but
+  # count them and say so, rather than letting the join below discard them in
+  # silence.
+  uncat <- is_uncategorized_type(dt$Koh_476)
+  n_uncat <- sum(uncat)
+  if (n_uncat > 0L) {
+    uncat_types <- unique(dt$Koh_476[uncat])
+    message(
+      "excluding ", n_uncat, " uncategorized variant(s) from the catalog for ",
+      sample_id, ": ",
+      paste(uncat_types, collapse = "; ")
     )
-  data.table::set(
-    dt,
-    which(mask),
-    "Koh_476",
-    sub("R[0-9]+", "R(9,)", dt$Koh_476[mask])
+    dt <- dt[!uncat]
+  }
+  if (nrow(dt) == 0) {
+    return(zero_catalog())
+  }
+
+  # Every remaining class string must be one the catalog has a row for. A
+  # string outside catalog_row_order()$ID476 means the input was annotated by
+  # older code or under the closed-interval convention ("R(5,9)" rather than
+  # "R(5,)"). The join below would discard it with no warning and no count,
+  # which cost 2.41% of the variants on PCAWG breast (Steve, 2026-12-28).
+  # Refuse such input instead of patching part of it.
+  check_type_strings(
+    dt$Koh_476,
+    catalog_row_order()$ID476,
+    column_name = "Koh_476",
+    row_order_name = "ID476",
+    to_open_intervals = change_476_type_ids_to_open_intervals,
+    converter_name = "change_476_type_ids_to_open_intervals",
+    sample_id = sample_id
   )
+
   update_type_strings <- dt
 
   if (do_message) {
@@ -134,9 +190,34 @@ annot_vcf_to_476_catalog <- function(
   almost <- compacted_vcf[all_cats, on = "Koh_476"]
   data.table::setnafill(almost, fill = 0L, cols = "N")
 
+  # The line above is a right join on all_cats, so a count whose Koh_476 is
+  # absent from the catalog row order is dropped from the result rather than
+  # reported. The stopifnot on the class strings should already have caught
+  # that, but assert the arithmetic too: the catalog must account for every
+  # variant that survived filtering.
+  dropped_by_join <- sum(compacted_vcf$N) - sum(almost$N)
+  do.call(
+    stopifnot,
+    stats::setNames(
+      list(dropped_by_join == 0L),
+      paste0(
+        "in ", sample_id, ", the join lost ", dropped_by_join,
+        " of ", sum(compacted_vcf$N),
+        " counted variant(s), because these class string(s) are not rows of ",
+        "catalog_row_order()$ID476: ",
+        paste(
+          utils::head(
+            setdiff(compacted_vcf$Koh_476, all_cats$Koh_476), 10
+          ),
+          collapse = ", "
+        )
+      )
+    )
+  )
+
   almost <- as.data.frame(almost)
   rownames(almost) <- almost$Koh_476
   colnames(almost)[colnames(almost) == "N"] <- sample_id
 
-  almost[, "Koh_476" != colnames(almost), drop = FALSE]
+  with_uncat_attrs(almost[, "Koh_476" != colnames(almost), drop = FALSE])
 }

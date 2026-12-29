@@ -13,7 +13,14 @@ If \code{FILTER_PASS} is \code{TRUE}, a \code{FILTER} column
 is also required.}
 
 \item{FILTER_PASS}{If \code{TRUE}, retain only rows where the
-\code{FILTER} column equals \code{"PASS"}.}
+\code{FILTER} column equals the literal string \code{"PASS"}, and warn
+if that keeps no rows at all. This is stricter than
+\code{\link{read_vcf}}, whose \code{filter = TRUE} also accepts
+\code{"."} and \code{""}. Callers differ: Strelka and Mutect write
+\code{"PASS"}, while Freebayes and the PCAWG consensus pipeline write
+\code{"."}, so \code{TRUE} discards every row of a PCAWG VCF. Use
+\code{FALSE} when the variants have already been filtered, or when the
+caller does not use \code{"PASS"}.}
 
 \item{do_message}{If \code{TRUE}, emit diagnostic messages showing
 row counts at each processing step.}

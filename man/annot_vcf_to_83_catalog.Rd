@@ -22,7 +22,14 @@ is also required.}
 returned data frame.}
 
 \item{FILTER_PASS}{If \code{TRUE}, retain only rows where the
-\code{FILTER} column equals \code{"PASS"}.}
+\code{FILTER} column equals the literal string \code{"PASS"}, and warn
+if that keeps no rows at all. This is stricter than
+\code{\link{read_vcf}}, whose \code{filter = TRUE} also accepts
+\code{"."} and \code{""}. Callers differ: Strelka and Mutect write
+\code{"PASS"}, while Freebayes and the PCAWG consensus pipeline write
+\code{"."}, so \code{TRUE} discards every row of a PCAWG VCF. Use
+\code{FALSE} when the variants have already been filtered, or when the
+caller does not use \code{"PASS"}.}
 
 \item{do_message}{If \code{TRUE}, emit diagnostic messages showing
 row counts at each processing step.}
@@ -34,6 +41,14 @@ PCAWG indel calling.}
 A single-column data frame with 83 rows (one per COSMIC ID
 category) and integer mutation counts. Row names are the COSMIC 83
 category strings; the column name is \code{sample_id}.
+
+Two attributes record what the catalog excluded:
+\code{n_uncategorized}, the number of variants dropped because the
+categorizer could not classify them, and \code{uncategorized_types}, the
+distinct sentinel class strings they carried, such as
+\code{"Context_too_short"}. Both are set on every return value, so a
+cohort build can total the discards per sample rather than reading
+\code{\link{message}} output.
 }
 \description{
 Take an annotated indel VCF data frame (with column

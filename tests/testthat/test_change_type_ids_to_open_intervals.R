@@ -42,3 +42,29 @@ test_that("change_89_type_ids_to_open_intervals leaves non-matching strings unch
 test_that("change_89_type_ids_to_open_intervals handles empty input", {
   expect_equal(change_89_type_ids_to_open_intervals(character(0)), character(0))
 })
+
+test_that("the closed-interval converters invert the open-interval ones", {
+  ro <- catalog_row_order()
+
+  closed_476 <- change_476_type_ids_to_closed_intervals(ro$ID476)
+  expect_equal(sum(closed_476 != ro$ID476), 23L)
+  expect_identical(
+    change_476_type_ids_to_open_intervals(closed_476), ro$ID476
+  )
+  # "R(9,)" in a single-base class is not a bounded bin and must not change.
+  expect_false(any(grepl("R\\(9,9\\)", closed_476)))
+
+  closed_89 <- change_89_type_ids_to_closed_intervals(ro$ID89)
+  expect_identical(change_89_type_ids_to_open_intervals(closed_89), ro$ID89)
+  expect_true("Del(C):R(6,9)" %in% closed_89)
+  expect_false("Del(C):R(6,9)" %in% ro$ID89)
+})
+
+test_that("a catalog can be relabelled to the pre-0.1.4 spelling", {
+  ro <- catalog_row_order()
+  counts <- stats::setNames(seq_along(ro$ID476), ro$ID476)
+  names(counts) <- change_476_type_ids_to_closed_intervals(names(counts))
+  # Relabelling is one to one, so no count is merged or lost.
+  expect_equal(length(unique(names(counts))), length(ro$ID476))
+  expect_equal(sum(counts), sum(seq_along(ro$ID476)))
+})

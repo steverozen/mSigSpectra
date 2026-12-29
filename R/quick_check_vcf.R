@@ -13,7 +13,14 @@
 #'   is also required.
 #'
 #' @param FILTER_PASS If \code{TRUE}, retain only rows where the
-#'   \code{FILTER} column equals \code{"PASS"}.
+#'   \code{FILTER} column equals the literal string \code{"PASS"}, and warn
+#'   if that keeps no rows at all. This is stricter than
+#'   \code{\link{read_vcf}}, whose \code{filter = TRUE} also accepts
+#'   \code{"."} and \code{""}. Callers differ: Strelka and Mutect write
+#'   \code{"PASS"}, while Freebayes and the PCAWG consensus pipeline write
+#'   \code{"."}, so \code{TRUE} discards every row of a PCAWG VCF. Use
+#'   \code{FALSE} when the variants have already been filtered, or when the
+#'   caller does not use \code{"PASS"}.
 #'
 #' @param do_message If \code{TRUE}, emit diagnostic messages showing
 #'   row counts at each processing step.
@@ -44,7 +51,23 @@ quick_check_vcf <- function(
   # }
   if (FILTER_PASS) {
     dt <- data.table::as.data.table(annot_vcf)
+    n_before <- nrow(dt)
     annot_vcf <- as.data.frame(dt[FILTER == "PASS"])
+    # Many callers do not write the literal "PASS". PCAWG consensus VCFs put
+    # "." in FILTER for every row, so FILTER_PASS = TRUE silently returns an
+    # empty catalog for them (Steve, 2026-12-28). Say so rather than let a
+    # caller read zeros as "this sample has no indels".
+    if (n_before > 0L && nrow(annot_vcf) == 0L) {
+      warning(
+        "FILTER_PASS = TRUE kept 0 of ", n_before,
+        " rows, because no row has FILTER == \"PASS\". The FILTER value(s) ",
+        "present are: ",
+        paste(utils::head(unique(as.character(dt$FILTER)), 10), collapse = ", "),
+        ". Check whether this VCF uses that convention: callers such as the ",
+        "PCAWG consensus pipeline write \".\" for every variant, and for ",
+        "those FILTER_PASS = FALSE is the right setting."
+      )
+    }
   }
 
   if (do_message) {

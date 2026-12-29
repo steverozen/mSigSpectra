@@ -22,7 +22,14 @@ a \code{FILTER} column is also required.}
 returned data frame.}
 
 \item{FILTER_PASS}{If \code{TRUE}, retain only rows where the
-\code{FILTER} column equals \code{"PASS"}.}
+\code{FILTER} column equals the literal string \code{"PASS"}, and warn
+if that keeps no rows at all. This is stricter than
+\code{\link{read_vcf}}, whose \code{filter = TRUE} also accepts
+\code{"."} and \code{""}. Callers differ: Strelka and Mutect write
+\code{"PASS"}, while Freebayes and the PCAWG consensus pipeline write
+\code{"."}, so \code{TRUE} discards every row of a PCAWG VCF. Use
+\code{FALSE} when the variants have already been filtered, or when the
+caller does not use \code{"PASS"}.}
 
 \item{do_message}{If \code{TRUE}, emit diagnostic messages showing
 row counts at each processing step.}
@@ -34,6 +41,14 @@ PCAWG indel calling.}
 A single-column data frame with 476 rows (one per Koh
 category) and integer mutation counts. Row names are the Koh 476
 category strings; the column name is \code{sample_id}.
+
+Two attributes record what the catalog excluded:
+\code{n_uncategorized}, the number of variants dropped because the
+categorizer could not classify them, and \code{uncategorized_types}, the
+distinct sentinel class strings they carried, such as
+\code{"Context_too_short"}. Both are set on every return value, so a
+cohort build can total the discards per sample rather than reading
+\code{\link{message}} output.
 }
 \description{
 Take an annotated indel VCF data frame (with columns
@@ -46,8 +61,12 @@ The function:
 \enumerate{
 \item Optionally filters to PASS variants.
 \item Removes duplicate positions (warns if ALT alleles differ).
-\item Collapses single-base indels with repeat count \eqn{\ge 9}
-into an \code{"R(9,)"} bin.
+\item Checks that every \code{Koh_476} class string is one of
+\code{catalog_row_order()$ID476}, and stops if not. Annotation
+produced by older code, or under the closed-interval convention
+(\code{"R(5,9)"} rather than \code{"R(5,)"}), fails here. Convert
+it with \code{\link{change_476_type_ids_to_open_intervals}}, or
+re-annotate the VCF.
 \item Tallies counts per Koh 476 category and returns a data frame
 with one row per category (using
 \code{catalog_row_order()$ID476}).

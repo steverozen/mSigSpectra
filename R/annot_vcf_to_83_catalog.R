@@ -24,7 +24,14 @@
 #'   returned data frame.
 #'
 #' @param FILTER_PASS If \code{TRUE}, retain only rows where the
-#'   \code{FILTER} column equals \code{"PASS"}.
+#'   \code{FILTER} column equals the literal string \code{"PASS"}, and warn
+#'   if that keeps no rows at all. This is stricter than
+#'   \code{\link{read_vcf}}, whose \code{filter = TRUE} also accepts
+#'   \code{"."} and \code{""}. Callers differ: Strelka and Mutect write
+#'   \code{"PASS"}, while Freebayes and the PCAWG consensus pipeline write
+#'   \code{"."}, so \code{TRUE} discards every row of a PCAWG VCF. Use
+#'   \code{FALSE} when the variants have already been filtered, or when the
+#'   caller does not use \code{"PASS"}.
 #'
 #' @param clip_le_9 Only keep variants with "R" <= 9, to approximate
 #'   PCAWG indel calling.
@@ -36,6 +43,14 @@
 #'   category) and integer mutation counts. Row names are the COSMIC 83
 #'   category strings; the column name is \code{sample_id}.
 #'
+#'   Two attributes record what the catalog excluded:
+#'   \code{n_uncategorized}, the number of variants dropped because the
+#'   categorizer could not classify them, and \code{uncategorized_types}, the
+#'   distinct sentinel class strings they carried, such as
+#'   \code{"Context_too_short"}. Both are set on every return value, so a
+#'   cohort build can total the discards per sample rather than reading
+#'   \code{\link{message}} output.
+#'
 #' @export
 annot_vcf_to_83_catalog <- function(
   annot_vcf,
@@ -44,11 +59,24 @@ annot_vcf_to_83_catalog <- function(
   do_message = FALSE,
   clip_le_9 = TRUE
 ) {
+  # Tally of variants excluded because the categorizer could not classify
+  # them. Stamped onto every return value, so a cohort build can total the
+  # discards per sample instead of scraping message() output from stderr
+  # (Steve, 2026-12-28).
+  n_uncat <- 0L
+  uncat_types <- character(0)
+
+  with_uncat_attrs <- function(x) {
+    attr(x, "n_uncategorized") <- n_uncat
+    attr(x, "uncategorized_types") <- uncat_types
+    x
+  }
+
   zero_catalog <- function() {
     rn <- catalog_row_order()$ID
     m <- data.frame(x = rep(0L, length(rn)), row.names = rn)
     colnames(m) <- sample_id
-    m
+    with_uncat_attrs(m)
   }
 
   if (nrow(annot_vcf) == 0) {
@@ -77,6 +105,46 @@ annot_vcf_to_83_catalog <- function(
   # cleaner_vcf %>%
   #   dplyr::count(COSMIC_83) -> compacted_vcf
   dt <- data.table::as.data.table(cleaner_vcf)
+  # A class string outside catalog_row_order()$ID would be discarded by
+  # the right join below with no warning and no count. See
+  # annot_vcf_to_476_catalog() for the 2.41% loss this caused on PCAWG
+  # breast (Steve, 2026-12-28). Refuse such input rather than tally it
+  # incompletely.
+  # Variants the categorizer could not classify carry a sentinel string such
+  # as "Context_too_short". Those are excluded from the catalog by design, but
+  # count them and say so, rather than letting the join below discard them in
+  # silence.
+  uncat <- is_uncategorized_type(dt$COSMIC_83)
+  n_uncat <- sum(uncat)
+  if (n_uncat > 0L) {
+    uncat_types <- unique(dt$COSMIC_83[uncat])
+    message(
+      "excluding ", n_uncat, " uncategorized variant(s) from the catalog for ",
+      sample_id, ": ",
+      paste(uncat_types, collapse = "; ")
+    )
+    dt <- dt[!uncat]
+  }
+  if (nrow(dt) == 0) {
+    return(zero_catalog())
+  }
+
+  # Every remaining class string must be one the catalog has a row for. A
+  # string outside catalog_row_order()$ID means the input was annotated by
+  # older code or under the closed-interval convention ("R(5,9)" rather than
+  # "R(5,)"). The join below would discard it with no warning and no count,
+  # which cost 2.41% of the variants on PCAWG breast (Steve, 2026-12-28).
+  # Refuse such input instead of patching part of it.
+  check_type_strings(
+    dt$COSMIC_83,
+    catalog_row_order()$ID,
+    column_name = "COSMIC_83",
+    row_order_name = "ID",
+    to_open_intervals = NULL,
+    converter_name = NULL,
+    sample_id = sample_id
+  )
+
   compacted_vcf <- dt[, .N, by = COSMIC_83]
 
   if (do_message) {
@@ -93,9 +161,31 @@ annot_vcf_to_83_catalog <- function(
   almost <- compacted_vcf[all_cats, on = "COSMIC_83"]
   data.table::setnafill(almost, fill = 0L, cols = "N")
 
+  # The join above keeps only all_cats rows, so assert that the catalog
+  # accounts for every variant that survived filtering.
+  dropped_by_join <- sum(compacted_vcf$N) - sum(almost$N)
+  do.call(
+    stopifnot,
+    stats::setNames(
+      list(dropped_by_join == 0L),
+      paste0(
+        "in ", sample_id, ", the join lost ", dropped_by_join,
+        " of ", sum(compacted_vcf$N),
+        " counted variant(s), because these class string(s) are not rows of ",
+        "catalog_row_order()$ID: ",
+        paste(
+          utils::head(
+            setdiff(compacted_vcf$COSMIC_83, all_cats$COSMIC_83), 10
+          ),
+          collapse = ", "
+        )
+      )
+    )
+  )
+
   almost <- as.data.frame(almost)
   rownames(almost) <- almost$COSMIC_83
   colnames(almost)[colnames(almost) == "N"] <- sample_id
 
-  almost[, "COSMIC_83" != colnames(almost), drop = FALSE]
+  with_uncat_attrs(almost[, "COSMIC_83" != colnames(almost), drop = FALSE])
 }

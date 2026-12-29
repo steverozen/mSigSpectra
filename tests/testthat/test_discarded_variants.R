@@ -74,14 +74,24 @@ test_that("3+ bp substitutions are discarded", {
 test_that("complex indels (REF[1] != ALT[1]) are discarded", {
   vcf <- data.frame(
     CHROM = c("1", "1"), POS = c(100L, 200L),
-    REF   = c("A", "ATG"), ALT = c("ATG", "CGG"),  # A -> ATG is clean insertion
-    stringsAsFactors = FALSE                        # ATG -> CGG is complex
+    REF   = c("A", "ATG"), ALT = c("ATG", "CGC"),  # A -> ATG is clean insertion
+    stringsAsFactors = FALSE                        # ATG -> CGC is complex
   )
   out <- suppressWarnings(check_and_remove_discarded_variants(vcf))
-  # ATG -> CGG: REF[1]='A' != ALT[1]='C' AND lengths equal -> caught by "3+ bp subs"
+  # ATG -> CGC: REF[1]='A' != ALT[1]='C' AND lengths equal -> caught by "3+ bp subs"
   # A -> ATG: REF[1]='A' == ALT[1]='A' -> passes as clean insertion
   expect_equal(nrow(out$df), 1L)
   expect_equal(out$df$REF, "A")
+})
+
+test_that("three bases that end with a shared base are a doublet", {
+  # ATG -> CGG changes AT to CG. The G is shared, so the row is rewritten as
+  # the doublet substitution AT > CG and is kept.
+  vcf <- data.frame(CHROM = "1", POS = 200L, REF = "ATG", ALT = "CGG",
+                    stringsAsFactors = FALSE)
+  out <- suppressMessages(check_and_remove_discarded_variants(vcf))
+  expect_null(out$discarded.variants)
+  expect_equal(paste(out$df$POS, out$df$REF, out$df$ALT), "200 AT CG")
 })
 
 test_that("ambiguous REF bases are discarded", {
@@ -96,10 +106,26 @@ test_that("ambiguous REF bases are discarded", {
               %in% out$discarded.variants$discarded.reason)
 })
 
-test_that("wrong DBS (shared base) rows are discarded", {
+test_that("two bases with a shared base are a single base substitution", {
+  # 'TA>TT' shares position 1. Since 0.1.4 it is rewritten as A > T one
+  # position to the right. Before, it was discarded as a wrong DBS variant.
   vcf <- data.frame(
     CHROM = c("1", "1"), POS = c(100L, 200L),
-    REF   = c("TA", "AT"), ALT = c("TT", "GC"),  # 'TA>TT' shares position 1
+    REF   = c("TA", "AT"), ALT = c("TT", "GC"),
+    stringsAsFactors = FALSE
+  )
+  out <- suppressMessages(check_and_remove_discarded_variants(vcf))
+  expect_null(out$discarded.variants)
+  expect_equal(paste(out$df$POS, out$df$REF, out$df$ALT),
+               c("101 A T", "200 AT GC"))
+})
+
+test_that("wrong DBS rows that are not plain nucleotide sequences are discarded", {
+  # R is the IUPAC code for A or G. The row is not rewritten, because its
+  # alleles are not sequences of A, C, G, T and N, and it shares position 1.
+  vcf <- data.frame(
+    CHROM = c("1", "1"), POS = c(100L, 200L),
+    REF   = c("TR", "AT"), ALT = c("TT", "GC"),
     stringsAsFactors = FALSE
   )
   out <- suppressWarnings(check_and_remove_discarded_variants(vcf))

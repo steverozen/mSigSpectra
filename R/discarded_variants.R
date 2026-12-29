@@ -69,7 +69,11 @@ remove_duplicated_variant_rows <- function(df, name_of_vcf = NULL) {
 #' commas, into one row per allele, so the output can have more rows than
 #' `vcf`. Each allele of a split row is rewritten without the bases it
 #' shares with `REF` (see the section "Several ALT alleles on one row" in
-#' [vcf_to_id_catalog()] and [expand_multi_allele_rows()]). Then removes:
+#' [vcf_to_id_catalog()] and [expand_multi_allele_rows()]). A row with one
+#' allele that is written with bases that `REF` and `ALT` share, such as
+#' `REF = "CAA"`, `ALT = "CA"`, is rewritten in the same way when that makes
+#' it a single base substitution, a doublet substitution or a plain indel.
+#' Then removes:
 #' * Rows with identical REF and ALT.
 #' * Stray `#CHROM` header repeats.
 #' * Duplicated (CHROM, POS, REF, ALT) rows (keeping one copy). Rows that
@@ -85,7 +89,9 @@ remove_duplicated_variant_rows <- function(df, name_of_vcf = NULL) {
 #'   rows whose `CHROM` is not in it are removed instead.
 #' * Substitutions of length > 2 (e.g. `ACT>TGA`).
 #' * Complex indels (`REF[1] != ALT[1]`).
-#' * Wrong DBS rows where REF and ALT share a base at the same position.
+#' * Wrong DBS rows where REF and ALT share a base at the same position and
+#'   that were not rewritten as a single base substitution, because an
+#'   allele has a letter other than A, C, G, T and N.
 #' * Variants whose first REF base is not in `{A, C, G, T}`.
 #'
 #' The function does not change `CHROM`. It does not add or remove a `chr`

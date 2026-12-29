@@ -31,7 +31,11 @@ First splits each row that lists more than one \code{ALT} allele, separated by
 commas, into one row per allele, so the output can have more rows than
 \code{vcf}. Each allele of a split row is rewritten without the bases it
 shares with \code{REF} (see the section "Several ALT alleles on one row" in
-\code{\link[=vcf_to_id_catalog]{vcf_to_id_catalog()}} and \code{\link[=expand_multi_allele_rows]{expand_multi_allele_rows()}}). Then removes:
+\code{\link[=vcf_to_id_catalog]{vcf_to_id_catalog()}} and \code{\link[=expand_multi_allele_rows]{expand_multi_allele_rows()}}). A row with one
+allele that is written with bases that \code{REF} and \code{ALT} share, such as
+\code{REF = "CAA"}, \code{ALT = "CA"}, is rewritten in the same way when that makes
+it a single base substitution, a doublet substitution or a plain indel.
+Then removes:
 \itemize{
 \item Rows with identical REF and ALT.
 \item Stray \verb{#CHROM} header repeats.
@@ -48,7 +52,9 @@ case sensitive and looks at part of the name, so \code{MT}, \code{chrM} and
 rows whose \code{CHROM} is not in it are removed instead.
 \item Substitutions of length > 2 (e.g. \code{ACT>TGA}).
 \item Complex indels (\code{REF[1] != ALT[1]}).
-\item Wrong DBS rows where REF and ALT share a base at the same position.
+\item Wrong DBS rows where REF and ALT share a base at the same position and
+that were not rewritten as a single base substitution, because an
+allele has a letter other than A, C, G, T and N.
 \item Variants whose first REF base is not in \verb{\{A, C, G, T\}}.
 }
 }

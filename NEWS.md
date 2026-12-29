@@ -53,6 +53,21 @@
   the same position. The new section "Two variants at one position" in
   `?vcf_to_id_catalog` has the details.
 
+* A row that is written with bases that `REF` and `ALT` share is now
+  rewritten in its shortest form when that makes it a single base
+  substitution, a doublet substitution or a plain insertion or deletion.
+  Platypus, for example, writes the deletion of one A as `REF = "CAA"`,
+  `ALT = "CA"`, and in one set of Platypus calls about one indel row in six
+  is written this way. The row becomes `REF = "CA"`, `ALT = "C"`. Shared
+  bases are removed at the end first and then at the start, and `POS` moves
+  right by the number removed at the start. Previously `annotate_id_vcf()`
+  rejected such a row as a complex indel.
+  `check_and_remove_discarded_variants()` discarded `REF = "TA"`,
+  `ALT = "TT"` as a wrong doublet substitution, and `split_vcf()` without
+  that step classified it as a doublet. It is now the single base
+  substitution A to T. A row that does not become one of these, such as
+  `REF = "ACG"`, `ALT = "ATTTT"`, is left as written and rejected as before.
+
 * `annotate_id_vcf()` no longer stops with an error when it is given a plain
   data frame and has to discard a row.
 

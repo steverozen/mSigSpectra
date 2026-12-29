@@ -48,6 +48,14 @@ Before version 0.1.4 a row with several alleles was treated as an indel,
 because \code{REF} and \code{ALT} differ in length, and \code{\link[=annotate_id_vcf]{annotate_id_vcf()}} then
 discarded it.
 
+A row with one allele can also be written with bases that \code{REF} and \code{ALT}
+share, such as \code{REF = "CAA"}, \code{ALT = "CA"} or \code{REF = "TA"}, \code{ALT = "TT"}.
+It is rewritten in the same way, with a message, when that makes it a
+single base substitution, a doublet substitution or a plain indel, and is
+then classified by its shortest form: \code{CA} to \code{C} is an indel, and \code{A} to
+\code{T} is an SBS, not a DBS. Before version 0.1.4 \code{TA} to \code{TT} was classified
+as a DBS.
+
 This is \strong{caller-agnostic}. In particular, mSigSpectra does \emph{not}
 merge adjacent SBSs into DBSs based on VAF similarity (which ICAMS did
 via \code{SplitOneVCF} for Strelka-style VCFs). Users who want that behavior

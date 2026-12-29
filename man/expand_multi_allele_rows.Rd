@@ -15,7 +15,8 @@ columns, and a \code{POS} column if an allele has to be moved.}
 \value{
 A list with element \code{df}, a \code{data.table} with one ALT allele per
 row, each allele of a split row written without the bases it shares
-with \code{REF}, and, only when an allele was removed, element
+with \code{REF}, each padded row rewritten as described above, and, only
+when an allele was removed, element
 \code{discarded.variants}, a \code{data.table} of the removed rows with an added
 character column \code{discarded.reason}.
 }
@@ -46,8 +47,17 @@ of bases removed at the start. At least one base is kept in \code{REF} and in
 this, \code{\link[=annotate_id_vcf]{annotate_id_vcf()}} would reject the first allele, and
 \code{\link[=split_vcf]{split_vcf()}} would classify \code{REF = "GA"}, \code{ALT = "TA"} from the row
 \code{REF = "GA"}, \code{ALT = "G,TA"} as a doublet substitution although it is the
-single base substitution G to T. A row that lists one allele is not
-changed.
+single base substitution G to T.
+
+A row that lists one allele can also be written with bases that \code{REF} and
+\code{ALT} share. Platypus, for example, writes the deletion of one A as
+\code{REF = "CAA"}, \code{ALT = "CA"}. Such a row is rewritten in the same way when
+that makes it a single base substitution, a doublet substitution, or an
+insertion or deletion whose shorter allele is the one base before it
+(\code{CAA} to \code{CA} becomes \code{CA} to \code{C}, and \code{CA} to \code{CT} becomes \code{A} to \code{T}
+one position to the right), with a message. A row that does not become
+one of these, such as the deletion with an insertion \code{ATC} to \code{ATTTT}, is
+left as it was written.
 
 An allele of a multi-allele row that is not a nucleotide sequence, such as
 \code{*} (a deletion that spans the position) or a symbolic allele such as

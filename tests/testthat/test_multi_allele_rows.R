@@ -220,11 +220,17 @@ test_that("trimming keeps one base in each allele and leaves real doublets", {
                  "300 GA G", "300 GAAAT G"))
 })
 
-test_that("a row with one allele is not trimmed", {
-  vcf <- data.frame(CHROM = "2", POS = 100000000L, REF = "GCCCTCTC",
+# A row with one allele that is written with shared bases is rewritten too.
+# test_padded_alleles.R has the tests.
+test_that("a row with one allele equals the same allele from a split row", {
+  one <- data.frame(CHROM = "2", POS = 100000000L, REF = "GCCCTCTC",
                     ALT = "GCTCTC", stringsAsFactors = FALSE)
-  out <- expand_multi_allele_rows(vcf)$df
-  expect_equal(paste(out$POS, out$REF, out$ALT), "100000000 GCCCTCTC GCTCTC")
+  two <- data.frame(CHROM = "2", POS = 100000000L, REF = "GCCCTCTC",
+                    ALT = "GCTCTC,G", stringsAsFactors = FALSE)
+  a <- suppressMessages(expand_multi_allele_rows(one))$df
+  b <- suppressMessages(expand_multi_allele_rows(two))$df
+  expect_equal(paste(a$POS, a$REF, a$ALT), "100000000 GCC G")
+  expect_equal(paste(b$POS, b$REF, b$ALT)[1], "100000000 GCC G")
 })
 
 test_that("a character POS is still a character POS after a shift", {

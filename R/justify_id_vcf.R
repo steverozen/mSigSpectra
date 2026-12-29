@@ -157,9 +157,11 @@ justify_id_vcf <-
     # A plain deletion is e.g. ACG > A and a plain insertion is e.g. A > ACC,
     # so the shorter allele is the one shared base. A row such as ACG > ATTTT
     # passes the first-base test above, but it is a deletion and an insertion
-    # at once, or an indel that is not written in its shortest form. Until
-    # 0.1.4 such a row was removed further down with the reason that its REF
-    # does not match the reference genome, although its REF did match.
+    # at once. (A plain indel that was only written with extra shared bases,
+    # such as CAA > CA, was rewritten in its shortest form by
+    # check_and_remove_discarded_variants() above.) Until 0.1.4 such a row
+    # was removed further down with the reason that its REF does not match
+    # the reference genome, although its REF did match.
     shorter.allele.too.long <-
       which(pmin(nchar(df3$REF), nchar(df3$ALT)) > 1)
     if (length(shorter.allele.too.long) > 0) {

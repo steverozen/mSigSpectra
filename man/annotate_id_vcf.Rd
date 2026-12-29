@@ -124,7 +124,10 @@ base, as in \code{REF = "AG"}, \code{ALT = "T"}.
 \item \verb{Complex indel: shorter allele has more than one base}: \code{REF} and
 \code{ALT} share their first base, but both have more than one base, as in
 \code{REF = "ACG"}, \code{ALT = "ATTTT"}. This is a deletion and an insertion at
-once, or an indel that is not written in its shortest form.
+once. A plain indel that is only written with extra shared bases, such
+as \code{REF = "CAA"}, \code{ALT = "CA"}, is not rejected. It is first rewritten
+in its shortest form, here \code{REF = "CA"}, \code{ALT = "C"} (see
+\code{\link[=expand_multi_allele_rows]{expand_multi_allele_rows()}}).
 \item \verb{ID variant whose REF alleles do not match the extracted sequence from ref.genome}: \code{REF} is not what the reference genome has at \code{POS}. This
 usually means that the VCF was made with another genome build.
 \item \verb{Sequence context extends beyond the end of the chromosome}: the indel

@@ -21,6 +21,14 @@
 #' because `REF` and `ALT` differ in length, and [annotate_id_vcf()] then
 #' discarded it.
 #'
+#' A row with one allele can also be written with bases that `REF` and `ALT`
+#' share, such as `REF = "CAA"`, `ALT = "CA"` or `REF = "TA"`, `ALT = "TT"`.
+#' It is rewritten in the same way, with a message, when that makes it a
+#' single base substitution, a doublet substitution or a plain indel, and is
+#' then classified by its shortest form: `CA` to `C` is an indel, and `A` to
+#' `T` is an SBS, not a DBS. Before version 0.1.4 `TA` to `TT` was classified
+#' as a DBS.
+#'
 #' This is **caller-agnostic**. In particular, mSigSpectra does *not*
 #' merge adjacent SBSs into DBSs based on VAF similarity (which ICAMS did
 #' via `SplitOneVCF` for Strelka-style VCFs). Users who want that behavior

@@ -102,6 +102,10 @@ here as \code{REF = "TG"}, \code{ALT = "T"}, by removing the bases that \code{RE
 \code{ALT} share at the end and then at the start. See
 \code{\link[=expand_multi_allele_rows]{expand_multi_allele_rows()}}.
 
+A row with one allele that is written with such shared bases, as
+Platypus writes many of its indels, is rewritten in the same way when
+that makes it a plain indel.
+
 Whether a data set uses one row or two depends on the variant caller.
 The 560 breast cancer genomes and the consensus calls of the Pan-Cancer
 Analysis of Whole Genomes (PCAWG) Consortium (2020) use one row per

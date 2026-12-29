@@ -58,7 +58,10 @@
 #' * `Complex indel: shorter allele has more than one base`: `REF` and
 #'   `ALT` share their first base, but both have more than one base, as in
 #'   `REF = "ACG"`, `ALT = "ATTTT"`. This is a deletion and an insertion at
-#'   once, or an indel that is not written in its shortest form.
+#'   once. A plain indel that is only written with extra shared bases, such
+#'   as `REF = "CAA"`, `ALT = "CA"`, is not rejected. It is first rewritten
+#'   in its shortest form, here `REF = "CA"`, `ALT = "C"` (see
+#'   [expand_multi_allele_rows()]).
 #' * `ID variant whose REF alleles do not match the extracted sequence from
 #'   ref.genome`: `REF` is not what the reference genome has at `POS`. This
 #'   usually means that the VCF was made with another genome build.

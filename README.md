@@ -146,7 +146,22 @@ start, and moves `POS` right by the number removed at the start:
 | | `GA → TA` | `G → T` | single base substitution, not a doublet |
 
 Without this, `annotate_id_vcf()` would reject `TGA → TA`, which is not a
-plain deletion as written. A row that lists one allele is not changed.
+plain deletion as written.
+
+A row that lists one allele can be written with shared bases too. Platypus,
+for example, writes the deletion of one A as `REF = "CAA"`, `ALT = "CA"`.
+Such a row is rewritten in the same way, with a message, when that makes it
+a single base substitution, a doublet substitution or a plain indel:
+
+| Row | Rewritten as | What it is |
+|---|---|---|
+| `CAA → CA` | `CA → C` | deletion of A |
+| `ATCT → ATT` | `TC → T`, one position to the right | deletion of C |
+| `TA → TT` | `A → T`, one position to the right | single base substitution |
+| `ACG → ATTTT` | not changed | deletion and insertion at once |
+
+A row that does not become one of these is left as it was written, and is
+discarded as described in section 3 below.
 
 This applies to substitutions and to indels. The cases below are from
 published data, with GRCh37 positions. The base in square brackets is the
@@ -213,10 +228,11 @@ mSigSpectra:
   `annotate_id_vcf()` then discards it.
 * **`REF[1] == ALT[1]`, lengths differ, and both alleles have more than
   one base**, like `ACG → ATTTT`. This is a deletion and an insertion at
-  once, or an indel that is not written in its shortest form.
-  `annotate_id_vcf()` discards it as "Complex indel: shorter allele has
-  more than one base". Before version 0.1.4 the recorded reason said that
-  `REF` did not match the reference genome, although it did.
+  once. `annotate_id_vcf()` discards it as "Complex indel: shorter allele
+  has more than one base". Before version 0.1.4 the recorded reason said
+  that `REF` did not match the reference genome, although it did. A plain
+  indel that is only written with extra shared bases, like `CAA → CA`, is
+  not discarded. It is rewritten in its shortest form first.
 * **3-bp+ same-length substitutions** like `ACT → TGA`. Discarded by
   `check_and_remove_discarded_variants()` as "Variant involves three or
   more nucleotides", and classified into `split_vcf()$discarded` by the
@@ -226,10 +242,12 @@ mSigSpectra:
 ### 4. Invalid DBSs sharing a base
 
 Some callers emit `REF = "TA"`, `ALT = "TT"` (the `T` at position 1 is
-unchanged). These are degenerate DBSs — really single-base
-substitutions in disguise. `check_and_remove_discarded_variants()`
-discards them as "Wrong DBS variant"; `split_vcf()` will classify them
-as DBS unless you filter first.
+unchanged). This is a single base substitution written with one extra
+base. `split_vcf()` and `check_and_remove_discarded_variants()` rewrite it
+as `A → T` one position to the right, and it is counted as an SBS. Before
+version 0.1.4 `check_and_remove_discarded_variants()` discarded it as
+"Wrong DBS variant", and `split_vcf()` without that step classified it as a
+DBS.
 
 ### 5. Ambiguous reference bases
 

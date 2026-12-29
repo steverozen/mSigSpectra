@@ -100,6 +100,9 @@
   *Genome Research*, <https://doi.org/10.1101/gr.255620.119> (sequencing
   reads in ENA, accession ERP116345).
 * Documentation:
+  * The Source section of `trans.ranges` now links the GENCODE release pages
+    and names each annotation file, in place of direct links to the files on
+    the EBI file server, which often failed the link check in `R CMD check`.
   * `add_transcript_strand()`, `annotate_id_vcf()` and
     `annotate_sbs_or_dbs_vcf()` now say that a variant in more than one
     transcript gets one row per transcript, so the annotated VCF can have

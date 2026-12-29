@@ -18,11 +18,17 @@ An object of class \code{data.table} (inherits from \code{data.frame}) with 1909
 An object of class \code{data.table} (inherits from \code{data.frame}) with 20325 rows and 6 columns.
 }
 \source{
-\url{https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_30/GRCh37_mapping/gencode.v30lift37.annotation.gff3.gz}
+\code{trans.ranges.GRCh37}: GENCODE human release 30 mapped to GRCh37,
+file \code{gencode.v30lift37.annotation.gff3.gz}, listed at
+\url{https://www.gencodegenes.org/human/release_30lift37.html}.
 
-\url{https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_30/gencode.v30.annotation.gff3.gz}
+\code{trans.ranges.GRCh38}: GENCODE human release 30, file
+\code{gencode.v30.annotation.gff3.gz}, listed at
+\url{https://www.gencodegenes.org/human/release_30.html}.
 
-\url{https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_mouse/release_M21/gencode.vM21.annotation.gff3.gz}
+\code{trans.ranges.GRCm38}: GENCODE mouse release M21, file
+\code{gencode.vM21.annotation.gff3.gz}, listed at
+\url{https://www.gencodegenes.org/mouse/release_M21.html}.
 }
 \usage{
 trans.ranges.GRCh37

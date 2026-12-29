@@ -33,8 +33,14 @@ rows and 6 columns.
 
 ## Source
 
-<https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_30/GRCh37_mapping/gencode.v30lift37.annotation.gff3.gz>
+`trans.ranges.GRCh37`: GENCODE human release 30 mapped to GRCh37, file
+`gencode.v30lift37.annotation.gff3.gz`, listed at
+<https://www.gencodegenes.org/human/release_30lift37.html>.
 
-<https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_30/gencode.v30.annotation.gff3.gz>
+`trans.ranges.GRCh38`: GENCODE human release 30, file
+`gencode.v30.annotation.gff3.gz`, listed at
+<https://www.gencodegenes.org/human/release_30.html>.
 
-<https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_mouse/release_M21/gencode.vM21.annotation.gff3.gz>
+`trans.ranges.GRCm38`: GENCODE mouse release M21, file
+`gencode.vM21.annotation.gff3.gz`, listed at
+<https://www.gencodegenes.org/mouse/release_M21.html>.

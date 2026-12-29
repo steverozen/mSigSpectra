@@ -129,6 +129,10 @@
   <https://doi.org/10.1101/gr.255620.119> (sequencing reads in ENA,
   accession ERP116345).
 - Documentation:
+  - The Source section of `trans.ranges` now links the GENCODE release
+    pages and names each annotation file, in place of direct links to
+    the files on the EBI file server, which often failed the link check
+    in `R CMD check`.
   - [`add_transcript_strand()`](https://steverozen.github.io/mSigSpectra/reference/add_transcript_strand.md),
     [`annotate_id_vcf()`](https://steverozen.github.io/mSigSpectra/reference/annotate_id_vcf.md)
     and

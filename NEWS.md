@@ -78,6 +78,10 @@
   emits is a row of the matching row order. Nothing in the suite checked a
   catalog total before, which is why the silent drop went unnoticed.
 
+* The compiled routine is registered with `R_forceSymbols()`, which
+  `R CMD check` in R-devel now asks for. `.Call()` reaches it only through
+  its registered symbol, as the package already did.
+
 ## New features and documentation
 
 * New function `build_one_file_rosetta()`, which writes an xlsx "Rosetta

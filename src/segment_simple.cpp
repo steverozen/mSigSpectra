@@ -39,6 +39,16 @@ SOFTWARE.
 
 using namespace Rcpp;
 
+// Called by R_init_mSigSpectra() in RcppExports.cpp after the native routines
+// are registered. With forceSymbols set, .Call() reaches the routines only
+// through the objects that useDynLib(mSigSpectra, .registration = TRUE) makes
+// for them, not by name as a character string. R CMD check asks for this in
+// R-devel ("Please ensure forceSymbols = TRUE").
+// [[Rcpp::init]]
+void mSigSpectra_force_symbols(DllInfo *dll) {
+  R_forceSymbols(dll, TRUE);
+}
+
 /*
  * Comparison function for sorting segmentations by priority
  *

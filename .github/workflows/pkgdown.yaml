@@ -33,7 +33,10 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::pkgdown, local::.
+          # BiocParallel 1.46.0 does not compile against BH 1.93.0-1, so BH is
+          # pinned to 1.90.0-1, as in R-CMD-check.yaml. Remove the pin when a
+          # BiocParallel that builds against the current BH reaches this job.
+          extra-packages: any::pkgdown, local::., url::https://cran.r-project.org/src/contrib/Archive/BH/BH_1.90.0-1.tar.gz
           needs: website
 
       - name: Build site

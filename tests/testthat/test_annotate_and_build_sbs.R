@@ -94,12 +94,10 @@ test_that("fastrc::fast_rc returns empty character() for empty input", {
 # On an ovarian cancer genome this inflated SBS96 from 7,913 to 8,012 (found
 # 2026-12-29). The builders received a data.table only when they were given
 # the annotator's return value unchanged.
+# A tibble is a data.frame that is not a data.table, so the data.frame case
+# covers it. It is not tested directly, to keep tibble out of Suggests.
 as_each_class <- function(dt) {
-  out <- list(data.table = dt, data.frame = as.data.frame(dt))
-  if ("" != system.file(package = "tibble")) {
-    out$tibble <- tibble::as_tibble(dt)
-  }
-  out
+  list(data.table = dt, data.frame = as.data.frame(dt))
 }
 
 test_that("a substitution in two transcripts is counted once, for every input class", {

@@ -87,6 +87,13 @@
   message saying how many and which. Previously the join discarded them in
   silence.
 
+* `vcf_to_id_catalog(type = "ID83")` no longer stops with an error for a VCF
+  that has a single-base indel of an undetermined base, such as `REF = "A"`,
+  `ALT = "AN"`. The 83-type classifier labeled it `"INS:N:1:0"`, which is not
+  a catalog row. It now returns `"Cannot categorize indel of N"`, as the
+  89-type and 476-type classifiers do, and the variant is excluded from the
+  catalog with a message.
+
 * `utils` is declared in `Imports`. The namespace already imported `head()`
   and `write.csv()` from it.
 

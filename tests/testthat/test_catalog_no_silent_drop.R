@@ -274,3 +274,53 @@ test_that("all three builders set the attributes", {
     expect_equal(sum(cat_out[[1]]), length(rows))
   }
 })
+
+test_that("a single-base indel of N is uncategorized in all three schemes", {
+  # PCAWG SP125705 has three rows with ALT = "AN" or "TN", an inserted base
+  # that the caller could not determine. The 89-type and 476-type classifiers
+  # returned the sentinel "Cannot categorize indel of N", but the 83-type
+  # classifier returned "INS:N:1:0", which is not a catalog row, so
+  # vcf_to_id_catalog(type = "ID83") stopped with an error for that tumor
+  # (found 2026-12-29).
+  for (ins_or_del in c("i", "d")) {
+    type83 <- gen_83_type_string(list(
+      ins_or_del = ins_or_del, ins_or_del_seq = "N",
+      indel_str_count_in_ref = 1, mh = 0
+    ))
+    expect_equal(type83, "Cannot categorize indel of N")
+    expect_true(is_uncategorized_type(type83))
+  }
+  # A determined base is classified as before.
+  expect_equal(
+    gen_83_type_string(list(ins_or_del = "i", ins_or_del_seq = "T",
+                            indel_str_count_in_ref = 0, mh = NA)),
+    "INS:T:1:0"
+  )
+})
+
+test_that("a VCF with an inserted N still gives all three ID catalogs", {
+  skip_if("" == system.file(package = "BSgenome.Hsapiens.1000genomes.hs37d5"))
+  # Row 1 is the PCAWG SP125705 row. Row 2 is an insertion of C after
+  # 7:122618109 from the 560 breast cancer genomes.
+  vcf <- data.frame(
+    CHROM = c("1", "7"), POS = c(231168084L, 122618109L),
+    REF = c("A", "G"), ALT = c("AN", "GC"), FILTER = "PASS",
+    stringsAsFactors = FALSE
+  )
+  a <- suppressWarnings(suppressMessages(annotate_id_vcf(
+    vcf, ref_genome = "GRCh37", name_of_vcf = "t",
+    add_transcript_ranges = FALSE
+  )))
+  df <- as.data.frame(a$annotated.vcf)
+  expect_equal(nrow(df), 2L)
+  for (col in c("COSMIC_83", "Koh_89", "Koh_476")) {
+    expect_equal(sum(is_uncategorized_type(df[[col]])), 1L)
+  }
+  for (type in c("ID83", "ID89", "ID476")) {
+    expect_message(
+      ct <- vcf_to_id_catalog(a, type = type, clip_le_9 = TRUE),
+      "excluding 1 uncategorized variant"
+    )
+    expect_equal(sum(ct), 1)
+  }
+})

@@ -11,6 +11,14 @@ gen_83_type_string = function(arglist) {
   rep_count_string = if (rep_count >= 5) "5+" else rep_count
   rm(rep_count)
   if (nchar(arglist$ins_or_del_seq) == 1) {
+    # A single inserted or deleted base that is not A, C, G or T, such as the
+    # "N" of ALT = "AN", has no row in the 83-type catalog. Return the same
+    # sentinel as gen_89_type_string() and gen_476_type_string(), so that the
+    # catalog builders exclude the variant and count it, as they do for the
+    # other two schemes.
+    if (!arglist$ins_or_del_seq %in% c("A", "C", "G", "T")) {
+      return(paste0("Cannot categorize indel of ", arglist$ins_or_del_seq))
+    }
     return(paste0(INS_OR_DEL, arglist$ins_or_del_seq, ":1:", rep_count_string))
   }
 

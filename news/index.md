@@ -1,6 +1,110 @@
 # Changelog
 
-## mSigSpectra (development version)
+## mSigSpectra 0.1.4
+
+### Bug fixes
+
+- [`annot_vcf_to_476_catalog()`](https://steverozen.github.io/mSigSpectra/reference/annot_vcf_to_476_catalog.md),
+  [`annot_vcf_to_89_catalog()`](https://steverozen.github.io/mSigSpectra/reference/annot_vcf_to_89_catalog.md)
+  and
+  [`annot_vcf_to_83_catalog()`](https://steverozen.github.io/mSigSpectra/reference/annot_vcf_to_83_catalog.md)
+  no longer discard variants without saying so. Each tallied its class
+  labels and then joined the tally against
+  [`catalog_row_order()`](https://steverozen.github.io/mSigSpectra/reference/catalog_row_order.md).
+  This kept only the canonical row labels, so mutation counts that did
+  not have one of the canonical row labels were silently lost. The
+  problem was concentrated in the multi-base repeat channels. The
+  functions now stop, naming the offending mutation class labels, and
+  distinguish two cases: strings written under the closed-interval
+  convention, such as `"Del2:U1:R(5,9)"` where the row order has
+  `"Del2:U1:R(5,)"`, which convert cleanly with
+  [`change_476_type_ids_to_open_intervals()`](https://steverozen.github.io/mSigSpectra/reference/change_476_type_ids_to_open_intervals.md)
+  or
+  [`change_89_type_ids_to_open_intervals()`](https://steverozen.github.io/mSigSpectra/reference/change_89_type_ids_to_open_intervals.md);
+  and strings that match no category under either convention, which
+  cannot be categorized. An input holding both spellings of one class is
+  reported separately, because converting it would merge the counts of
+  the two mutational classes silently.
+
+- `gen_89_type_string()` now returns `"Del(C):R(6,)"` rather than
+  `"Del(C):R(6,9)"` for a single-base C deletion in a repeat of 6 or
+  more. Koh et al. spell this one class with a closed interval, but we
+  decided this package and mSigPlot should standardize on the open
+  convention to avoid having to add new mutational classes,
+  e.g. `Del(C):R(10, )`.
+
+- `gen_89_type_string()` raises an error for a single-base insertion of
+  A or G, which must be reverse complemented to T or C first, as
+  [`categorize_1_justified_indel()`](https://steverozen.github.io/mSigSpectra/reference/categorize_1_justified_indel.md)
+  does. This branch held a
+  [`browser()`](https://rdrr.io/r/base/browser.html) call, which does
+  not stop a non-interactive run: execution fell through the whole
+  if-chain and returned the final `"Del(3,):U(3,):R(3,)"`, classifying
+  an insertion as a deletion. The branch is not reachable through
+  [`annotate_id_vcf()`](https://steverozen.github.io/mSigSpectra/reference/annotate_id_vcf.md).
+
+- Variants the categorizer could not classify, which carry a sentinel
+  class string such as `"Context_too_short"`, are now excluded from a
+  catalog with a message saying how many and which. Previously the join
+  discarded them in silence.
+
+- `utils` is declared in `Imports`. The namespace already imported
+  [`head()`](https://rdrr.io/r/utils/head.html) and
+  [`write.csv()`](https://rdrr.io/r/utils/write.table.html) from it.
+
+### Backward compatibility
+
+- New exported functions
+  [`change_476_type_ids_to_closed_intervals()`](https://steverozen.github.io/mSigSpectra/reference/change_476_type_ids_to_closed_intervals.md)
+  and
+  [`change_89_type_ids_to_closed_intervals()`](https://steverozen.github.io/mSigSpectra/reference/change_89_type_ids_to_closed_intervals.md),
+  the exact inverses of
+  [`change_476_type_ids_to_open_intervals()`](https://steverozen.github.io/mSigSpectra/reference/change_476_type_ids_to_open_intervals.md)
+  and
+  [`change_89_type_ids_to_open_intervals()`](https://steverozen.github.io/mSigSpectra/reference/change_89_type_ids_to_open_intervals.md).
+  They rewrite the canonical open-ended repeat bins, such as
+  `"Del(C):R(6,)"` and `"Del2:U1:R(5,)"`, as the bounded spelling Koh et
+  al. use and that catalogs built before 0.1.4 carry, so a current
+  catalog can be lined up with stored or published numbers. Applied to
+  `catalog_row_order()$ID476` the 476 version changes 23 of the 476
+  names and reproduces the row names of `liu_et_al_476_spectra.tsv`
+  exactly. Relabeling is one to one, so no count is merged or lost. The
+  open-interval spelling remains canonical: it is what
+  [`catalog_row_order()`](https://steverozen.github.io/mSigSpectra/reference/catalog_row_order.md)
+  holds and what the catalog builders require.
+
+- `gen_89_type_string()` takes `open_interval_format`, defaulting to
+  `TRUE`, matching `gen_476_type_string()`. Note that neither function
+  is exported and that
+  [`categorize_1_justified_indel()`](https://steverozen.github.io/mSigSpectra/reference/categorize_1_justified_indel.md)
+  calls both with the default, so annotating a VCF in the old convention
+  is not supported. Use the `change_*_to_closed_intervals()` functions
+  above to relabel output instead.
+
+### Other changes
+
+- `FILTER_PASS = TRUE` warns when it keeps no rows at all, listing the
+  `FILTER` values that are present and suggesting the caller check
+  whether the VCF uses that convention. Some VCFs write `"."` for every
+  variant, so the setting returned an empty catalog for them. Its
+  documentation now says that it tests for the literal `"PASS"`, which
+  is stricter than
+  [`read_vcf()`](https://steverozen.github.io/mSigSpectra/reference/read_vcf.md),
+  whose `filter = TRUE` also accepts `"."` and `""`.
+
+- New tests in `test_catalog_no_silent_drop.R` assert that a catalog’s
+  total equals the number of variants it was given, that the three
+  classifications of one sample have equal totals, and that every
+  mutation class label the annotator emits is a row of the matching row
+  order. Nothing in the suite checked a catalog total before, which is
+  why the silent drop went unnoticed.
+
+- The compiled routine is registered with `R_forceSymbols()`, which
+  `R CMD check` in R-devel now asks for.
+  [`.Call()`](https://rdrr.io/r/base/CallExternal.html) reaches it only
+  through its registered symbol, as the package already did.
+
+### New features and documentation
 
 - New function
   [`build_one_file_rosetta()`](https://steverozen.github.io/mSigSpectra/reference/build_one_file_rosetta.md),

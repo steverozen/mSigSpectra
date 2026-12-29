@@ -34,9 +34,13 @@
   : Given a indel and its sequence context, categorize it
 - [`cbind_catalogs()`](https://steverozen.github.io/mSigSpectra/reference/cbind_catalogs.md)
   : Combine catalogs across samples (column-bind)
+- [`change_476_type_ids_to_closed_intervals()`](https://steverozen.github.io/mSigSpectra/reference/change_476_type_ids_to_closed_intervals.md)
+  : Rewrite 476-category class strings in the closed-interval convention
 - [`change_476_type_ids_to_open_intervals()`](https://steverozen.github.io/mSigSpectra/reference/change_476_type_ids_to_open_intervals.md)
   : Change 476-type indel category identifiers to use right-open repeat
   intervals
+- [`change_89_type_ids_to_closed_intervals()`](https://steverozen.github.io/mSigSpectra/reference/change_89_type_ids_to_closed_intervals.md)
+  : Rewrite 89-category class strings in the closed-interval convention
 - [`change_89_type_ids_to_open_intervals()`](https://steverozen.github.io/mSigSpectra/reference/change_89_type_ids_to_open_intervals.md)
   : Change 89-type indel category identifiers to use right-open repeat
   intervals

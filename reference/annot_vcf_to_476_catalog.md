@@ -31,7 +31,15 @@ annot_vcf_to_476_catalog(
 
 - FILTER_PASS:
 
-  If `TRUE`, retain only rows where the `FILTER` column equals `"PASS"`.
+  If `TRUE`, retain only rows where the `FILTER` column equals the
+  literal string `"PASS"`, and warn if that keeps no rows at all. This
+  is stricter than
+  [`read_vcf`](https://steverozen.github.io/mSigSpectra/reference/read_vcf.md),
+  whose `filter = TRUE` also accepts `"."` and `""`. Callers differ:
+  Strelka and Mutect write `"PASS"`, while Freebayes and the PCAWG
+  consensus pipeline write `"."`, so `TRUE` discards every row of a
+  PCAWG VCF. Use `FALSE` when the variants have already been filtered,
+  or when the caller does not use `"PASS"`.
 
 - do_message:
 
@@ -48,6 +56,13 @@ A single-column data frame with 476 rows (one per Koh category) and
 integer mutation counts. Row names are the Koh 476 category strings; the
 column name is `sample_id`.
 
+Two attributes record what the catalog excluded: `n_uncategorized`, the
+number of variants dropped because the categorizer could not classify
+them, and `uncategorized_types`, the distinct sentinel class strings
+they carried, such as `"Context_too_short"`. Both are set on every
+return value, so a cohort build can total the discards per sample rather
+than reading [`message`](https://rdrr.io/r/base/message.html) output.
+
 ## Details
 
 The function:
@@ -56,8 +71,12 @@ The function:
 
 2.  Removes duplicate positions (warns if ALT alleles differ).
 
-3.  Collapses single-base indels with repeat count \\\ge 9\\ into an
-    `"R(9,)"` bin.
+3.  Checks that every `Koh_476` class string is one of
+    `catalog_row_order()$ID476`, and stops if not. Annotation produced
+    by older code, or under the closed-interval convention (`"R(5,9)"`
+    rather than `"R(5,)"`), fails here. Convert it with
+    [`change_476_type_ids_to_open_intervals`](https://steverozen.github.io/mSigSpectra/reference/change_476_type_ids_to_open_intervals.md),
+    or re-annotate the VCF.
 
 4.  Tallies counts per Koh 476 category and returns a data frame with
     one row per category (using `catalog_row_order()$ID476`).

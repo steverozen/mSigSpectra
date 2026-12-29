@@ -31,7 +31,15 @@ annot_vcf_to_83_catalog(
 
 - FILTER_PASS:
 
-  If `TRUE`, retain only rows where the `FILTER` column equals `"PASS"`.
+  If `TRUE`, retain only rows where the `FILTER` column equals the
+  literal string `"PASS"`, and warn if that keeps no rows at all. This
+  is stricter than
+  [`read_vcf`](https://steverozen.github.io/mSigSpectra/reference/read_vcf.md),
+  whose `filter = TRUE` also accepts `"."` and `""`. Callers differ:
+  Strelka and Mutect write `"PASS"`, while Freebayes and the PCAWG
+  consensus pipeline write `"."`, so `TRUE` discards every row of a
+  PCAWG VCF. Use `FALSE` when the variants have already been filtered,
+  or when the caller does not use `"PASS"`.
 
 - do_message:
 
@@ -47,6 +55,13 @@ annot_vcf_to_83_catalog(
 A single-column data frame with 83 rows (one per COSMIC ID category) and
 integer mutation counts. Row names are the COSMIC 83 category strings;
 the column name is `sample_id`.
+
+Two attributes record what the catalog excluded: `n_uncategorized`, the
+number of variants dropped because the categorizer could not classify
+them, and `uncategorized_types`, the distinct sentinel class strings
+they carried, such as `"Context_too_short"`. Both are set on every
+return value, so a cohort build can total the discards per sample rather
+than reading [`message`](https://rdrr.io/r/base/message.html) output.
 
 ## Details
 

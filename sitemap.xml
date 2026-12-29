@@ -21,12 +21,15 @@
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/catalog_row_order.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/categorize_1_justified_indel.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/cbind_catalogs.html</loc></url>
+<url><loc>https://steverozen.github.io/mSigSpectra/reference/change_476_type_ids_to_closed_intervals.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/change_476_type_ids_to_open_intervals.html</loc></url>
+<url><loc>https://steverozen.github.io/mSigSpectra/reference/change_89_type_ids_to_closed_intervals.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/change_89_type_ids_to_open_intervals.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/check_and_fix_chrom_names.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/check_and_fix_chrom_names_for_trans_ranges.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/check_and_remove_discarded_variants.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/check_and_reorder_rownames.html</loc></url>
+<url><loc>https://steverozen.github.io/mSigSpectra/reference/check_type_strings.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/collapse_catalog.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/index.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/infer_abundance.html</loc></url>
@@ -37,6 +40,7 @@
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/is_grch37.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/is_grch38.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/is_grcm38.html</loc></url>
+<url><loc>https://steverozen.github.io/mSigSpectra/reference/is_uncategorized_type.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/justify_id_vcf.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/justify_indel.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/justify_indels_in_id_vcf_with_contexts.html</loc></url>

@@ -19,6 +19,38 @@
   spellings of one class is reported separately, because converting it would
   merge the counts of the two mutational classes silently.
 
+* The catalogs now count every variant when two variants are at one
+  position. A variant is identified by `CHROM`, `POS`, `REF` and `ALT`, and
+  only rows that agree on all four are counted once. Three cases changed:
+
+  * Two indel rows with the same `CHROM` and `POS` but different `REF`. A VCF
+    writes an indel in a repeat at the base to the left of the repeat, so a
+    tract of 9 A can have a 1 bp insertion and a 1 bp deletion at one
+    position in the same tumor. Previously only the first row was counted,
+    with a warning that one `ALT` had been chosen arbitrarily. Now each is
+    counted in its own category, and a message lists the positions.
+  * Two indel rows with the same `CHROM`, `POS` and `REF` but different
+    `ALT`, such as two different insertions. Previously
+    `check_and_remove_discarded_variants()`, which `annotate_id_vcf()` calls,
+    discarded both.
+  * One row that lists several `ALT` alleles separated by commas, such as
+    `REF = "G"`, `ALT = "A,C"`. `split_vcf()` and
+    `check_and_remove_discarded_variants()` now split it into one row per
+    allele, with a message, so it gives the same catalog as the same alleles
+    on separate rows. Previously the row was discarded. This applies to
+    substitutions as well as indels.
+
+  Two indels at one position are rare. In the 560 breast cancer genomes of
+  Nik-Zainal et al. (2016, <https://doi.org/10.1038/nature17676>) there are
+  558 such positions among 369,102 annotated indels, in 13 tumors, and 562
+  indels (0.15%) were not counted before this change. Of those, 554 were
+  deletions, because that data set lists an insertion before a deletion at
+  the same position. The new section "Two variants at one position" in
+  `?vcf_to_id_catalog` has the details.
+
+* `annotate_id_vcf()` no longer stops with an error when it is given a plain
+  data frame and has to discard a row.
+
 * `gen_89_type_string()` now returns `"Del(C):R(6,)"` rather than
   `"Del(C):R(6,9)"` for a single-base C deletion in a repeat of 6 or more.
   Koh et al. spell this one class with a closed interval, but

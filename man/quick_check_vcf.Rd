@@ -9,6 +9,8 @@ quick_check_vcf(annot_vcf, FILTER_PASS = FALSE, do_message = FALSE)
 \arguments{
 \item{annot_vcf}{A data frame with at least columns
 \code{CHROM} (or \code{#CHROM}), \code{POS}, and \code{ALT}.
+\code{REF} is used to tell variants apart when it is present, as it is
+in the output of \code{\link{annotate_id_vcf}}.
 If \code{FILTER_PASS} is \code{TRUE}, a \code{FILTER} column
 is also required.}
 
@@ -26,15 +28,29 @@ caller does not use \code{"PASS"}.}
 row counts at each processing step.}
 }
 \value{
-A data frame deduplicated by position, with a \code{pos_id}
-column added.
+A data frame with one row per distinct variant, with a
+\code{pos_id} column (\code{CHROM} and \code{POS} joined by
+\code{"-"}) added.
 }
 \description{
 Helper used by \code{\link{annot_vcf_to_83_catalog}},
 \code{\link{annot_vcf_to_89_catalog}}, and
 \code{\link{annot_vcf_to_476_catalog}} to perform shared
 preprocessing: rename \code{#CHROM} to \code{CHROM}, optionally
-filter to PASS variants, warn about positions with differing ALT
-alleles, and deduplicate by position.
+filter to PASS variants, remove repeated rows of one variant, and report
+positions that have more than one distinct variant.
+}
+\details{
+A variant is identified by \code{CHROM}, \code{POS}, \code{REF} and
+\code{ALT}. Rows that agree on all four are one variant and are counted
+once. \code{\link{annotate_id_vcf}} produces such rows when a variant is in
+more than one transcript.
+
+Rows that share \code{CHROM} and \code{POS} but differ in \code{REF} or
+\code{ALT} are different variants, and all of them are kept. A message
+lists the positions. See the section "Two variants at one position" in
+\code{\link{vcf_to_id_catalog}}. Before version 0.1.4 this function kept
+one row per \code{CHROM} and \code{POS}, so the second indel at a position
+was left out of the catalog.
 }
 \keyword{internal}

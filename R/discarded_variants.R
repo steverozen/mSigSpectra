@@ -25,19 +25,22 @@ remove_rows_with_pound_sign <- function(df, name_of_vcf = NULL) {
   list(df = df[-idx, ], discarded.variants = to_remove)
 }
 
-#' Remove variants with duplicated CHROM+POS
+#' Remove repeated rows of one variant
 #'
-#' Two passes:
-#' 1. Rows with identical (CHROM, POS, REF, ALT): keep one copy, discard the rest.
-#' 2. Rows sharing (CHROM, POS, REF) but different ALT: discard all (treated as
-#'    unresolved multiallelic / inconsistent records).
+#' A variant is identified by `CHROM`, `POS`, `REF` and `ALT`. Rows that
+#' agree on all four are one variant: one copy is kept and the others are
+#' discarded.
+#'
+#' Rows that share `CHROM`, `POS` and `REF` but differ in `ALT` are different
+#' variants, for example two insertions at one position, and all of them are
+#' kept. Before version 0.1.4 all of them were discarded.
 #'
 #' @return A list with element `df` (the retained rows) and, only when
 #'   rows were removed, element `discarded.variants` (the removed rows
 #'   with an added character column `discarded.reason`).
 #'
 #' @keywords internal
-remove_rows_with_duplicated_chrom_and_pos <- function(df, name_of_vcf = NULL) {
+remove_duplicated_variant_rows <- function(df, name_of_vcf = NULL) {
   discarded <- df[0, ]
 
   dups_exact <- which(duplicated(df[, c("CHROM", "POS", "REF", "ALT")]))
@@ -56,34 +59,23 @@ remove_rows_with_duplicated_chrom_and_pos <- function(df, name_of_vcf = NULL) {
     df <- df[-dups_exact, ]
   }
 
-  dups_alt <- which(duplicated(df[, c("CHROM", "POS", "REF")]))
-  if (length(dups_alt) > 0L) {
-    warning(
-      "In VCF ",
-      ifelse(is.null(name_of_vcf), "", dQuote(name_of_vcf)), " ",
-      2L * length(dups_alt), " row out of ", nrow(df),
-      " had same CHROM, POS, REF but different ALT and were removed. ",
-      "See discarded.variants in the return value for more details"
-    )
-    dups_fwd <- which(duplicated(df[, c("CHROM", "POS", "REF")], fromLast = TRUE))
-    to_remove <- df[c(dups_alt, dups_fwd), ]
-    to_remove$discarded.reason <-
-      "Variant with same CHROM, POS, REF but different ALT"
-    discarded <- rbind(discarded, to_remove, fill = TRUE)
-    df <- df[-c(dups_alt, dups_fwd), ]
-  }
-
   if (nrow(discarded) == 0L) list(df = df)
   else list(df = df, discarded.variants = discarded)
 }
 
 #' Check a VCF for common variant-level problems and remove the offenders
 #'
-#' Removes:
+#' First splits each row that lists more than one `ALT` allele, separated by
+#' commas, into one row per allele, so the output can have more rows than
+#' `vcf` (see the section "Two variants at one position" in
+#' [vcf_to_id_catalog()]). Then removes:
 #' * Rows with identical REF and ALT.
 #' * Stray `#CHROM` header repeats.
-#' * Duplicated (CHROM, POS, REF, ALT) rows (keeping one copy).
-#' * Multiple-ALT rows (comma-separated ALT field).
+#' * Duplicated (CHROM, POS, REF, ALT) rows (keeping one copy). Rows that
+#'   share `CHROM`, `POS` and `REF` but differ in `ALT` are different
+#'   variants and are kept.
+#' * `ALT` alleles of multi-allele rows that are not nucleotide sequences,
+#'   such as `*`.
 #' * Non-standard chromosome names (or those outside
 #'   `chr_names_to_process` when supplied).
 #' * Substitutions of length > 2 (e.g. `ACT>TGA`).
@@ -111,6 +103,21 @@ check_and_remove_discarded_variants <- function(vcf,
   vcf <- data.table::as.data.table(vcf)
   discarded <- vcf[0, ]
 
+  # One ALT allele per row, before every other check, so that "GC,GT" on one
+  # row is treated exactly as GC and GT on two rows are. Until 0.1.4 a row
+  # with several alleles was discarded (Steve, 2026-12-28).
+  ret <- expand_multi_allele_rows(vcf, name_of_vcf = name_of_vcf)
+  vcf <- ret$df
+  if (!is.null(ret$discarded.variants)) {
+    warning(
+      "VCF ", ifelse(is.null(name_of_vcf), "", dQuote(name_of_vcf)),
+      " has ALT alleles of multi-allele rows that are not nucleotide ",
+      "sequences, which were discarded. ",
+      "See discarded.variants in the return value for more details."
+    )
+    discarded <- rbind(discarded, ret$discarded.variants, fill = TRUE)
+  }
+
   # Same REF and ALT
   idx <- which(vcf$REF == vcf$ALT)
   if (length(idx) > 0L) {
@@ -126,7 +133,7 @@ check_and_remove_discarded_variants <- function(vcf,
     discarded <- rbind(discarded, ret$discarded.variants, fill = TRUE)
   }
 
-  ret <- remove_rows_with_duplicated_chrom_and_pos(vcf, name_of_vcf = name_of_vcf)
+  ret <- remove_duplicated_variant_rows(vcf, name_of_vcf = name_of_vcf)
   vcf <- ret$df
   if (!is.null(ret$discarded.variants)) {
     discarded <- rbind(discarded, ret$discarded.variants, fill = TRUE)
@@ -143,20 +150,6 @@ check_and_remove_discarded_variants <- function(vcf,
   vcf <- ret$df
   if (!is.null(ret$discarded.variants)) {
     discarded <- rbind(discarded, ret$discarded.variants, fill = TRUE)
-  }
-
-  # Multiple-ALT rows
-  multi_alt <- grep(",", vcf$ALT, fixed = TRUE)
-  if (length(multi_alt) > 0L) {
-    warning(
-      "VCF ", ifelse(is.null(name_of_vcf), "", dQuote(name_of_vcf)),
-      " has variants with multiple alternative alleles which were discarded. ",
-      "See discarded.variants in the return value for more details."
-    )
-    to_remove <- vcf[multi_alt, ]
-    to_remove$discarded.reason <- "Variant with multiple alternative alleles"
-    discarded <- rbind(discarded, to_remove, fill = TRUE)
-    vcf <- vcf[-multi_alt, ]
   }
 
   # Substitutions of length > 2 (both REF and ALT > 2 and equal)

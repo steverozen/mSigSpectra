@@ -79,8 +79,11 @@ justify_id_vcf <-
       return(list(annotated.vcf = ID.vcf))
     }
 
-    # Create an empty data frame for discarded variants
-    discarded.variants <- ID.vcf[0, ]
+    # Create an empty table for discarded variants. It must be a data.table
+    # even when ID.vcf is a plain data frame, because the rbind(fill = TRUE)
+    # calls below add rows that have the extra column discarded.reason, and
+    # rbind() on a data frame stops when the columns differ.
+    discarded.variants <- data.table::as.data.table(ID.vcf)[0, ]
 
     # Check and remove discarded variants
     if (suppress.discarded.variants.warnings == TRUE) {

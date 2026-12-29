@@ -21,16 +21,16 @@ test_that("rows with REF == ALT are discarded", {
                     "Variant with same REF and ALT"))
 })
 
-test_that("multi-ALT rows are discarded", {
+test_that("multi-ALT rows are split into one row per allele", {
   vcf <- data.frame(
     CHROM = c("1", "1"), POS = c(100L, 200L),
     REF   = c("A", "C"), ALT = c("G,T", "T"),
     stringsAsFactors = FALSE
   )
-  out <- suppressWarnings(check_and_remove_discarded_variants(vcf))
-  expect_equal(nrow(out$df), 1L)
-  expect_true("Variant with multiple alternative alleles"
-              %in% out$discarded.variants$discarded.reason)
+  out <- suppressMessages(check_and_remove_discarded_variants(vcf))
+  expect_equal(out$df$ALT, c("G", "T", "T"))
+  expect_equal(out$df$POS, c(100L, 100L, 200L))
+  expect_null(out$discarded.variants)
 })
 
 test_that("exact duplicate rows collapse to one", {
@@ -46,7 +46,7 @@ test_that("exact duplicate rows collapse to one", {
   expect_equal(nrow(out$discarded.variants), 1L)
 })
 
-test_that("duplicate CHROM/POS/REF with different ALT are all discarded", {
+test_that("duplicate CHROM/POS/REF with different ALT are all kept", {
   vcf <- data.frame(
     CHROM = c("1", "1", "2"),
     POS   = c(100L, 100L, 200L),
@@ -54,9 +54,9 @@ test_that("duplicate CHROM/POS/REF with different ALT are all discarded", {
     ALT   = c("G", "T", "G"),
     stringsAsFactors = FALSE
   )
-  out <- suppressWarnings(check_and_remove_discarded_variants(vcf))
-  expect_equal(nrow(out$df), 1L)    # only the chrom 2 variant survives
-  expect_equal(nrow(out$discarded.variants), 2L)
+  expect_no_warning(out <- check_and_remove_discarded_variants(vcf))
+  expect_equal(nrow(out$df), 3L)
+  expect_null(out$discarded.variants)
 })
 
 test_that("3+ bp substitutions are discarded", {

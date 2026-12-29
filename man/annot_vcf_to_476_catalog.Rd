@@ -15,7 +15,8 @@ annot_vcf_to_476_catalog(
 \arguments{
 \item{annot_vcf}{A data frame with at least columns
 \code{CHROM}, \code{POS}, \code{ALT}, \code{Koh_476}, and
-\code{R} (repeat count). If \code{FILTER_PASS} is \code{TRUE},
+\code{R} (repeat count). \code{REF} is used to tell variants apart
+when it is present. If \code{FILTER_PASS} is \code{TRUE},
 a \code{FILTER} column is also required.}
 
 \item{sample_id}{A character string used as the column name in the
@@ -60,7 +61,11 @@ in the 476-category Koh classification scheme.
 The function:
 \enumerate{
 \item Optionally filters to PASS variants.
-\item Removes duplicate positions (warns if ALT alleles differ).
+\item Counts each variant once. A variant is identified by
+\code{CHROM}, \code{POS}, \code{REF} and \code{ALT}, so two
+different indels at one position are both counted, and a message
+lists such positions. See the section "Two variants at one
+position" in \code{\link{vcf_to_id_catalog}}.
 \item Checks that every \code{Koh_476} class string is one of
 \code{catalog_row_order()$ID476}, and stops if not. Annotation
 produced by older code, or under the closed-interval convention

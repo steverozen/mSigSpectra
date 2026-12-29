@@ -19,7 +19,7 @@ A list with elements
 \item \code{DBS}: \code{data.table} of DBS rows.
 \item \code{ID}: \code{data.table} of indel rows.
 \item \code{discarded}: \code{data.table} of rows that did not fit any of the above,
-with a \code{discarded.reason} column — \strong{\code{NULL} when no rows were
+with a \code{discarded.reason} column. It is \strong{\code{NULL} when no rows were
 discarded}.
 }
 }
@@ -33,6 +33,16 @@ Classifies each row by \code{REF}/\code{ALT} length alone:
 }
 }
 \details{
+A row that lists more than one \code{ALT} allele, separated by commas
+(\code{REF = "G"}, \code{ALT = "A,C"}), is first split into one row per allele, with
+a message, and each allele is then classified on its own. The result is
+the same as when the alleles are on separate rows. The other columns are
+copied to each new row unchanged. An allele of such a row that is not a
+nucleotide sequence, such as \code{*}, is discarded with a recorded reason.
+Before version 0.1.4 a row with several alleles was treated as an indel,
+because \code{REF} and \code{ALT} differ in length, and \code{\link[=annotate_id_vcf]{annotate_id_vcf()}} then
+discarded it.
+
 This is \strong{caller-agnostic}. In particular, mSigSpectra does \emph{not}
 merge adjacent SBSs into DBSs based on VAF similarity (which ICAMS did
 via \code{SplitOneVCF} for Strelka-style VCFs). Users who want that behavior

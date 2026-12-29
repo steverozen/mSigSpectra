@@ -26,12 +26,18 @@ an added character column \code{discarded.reason} explaining why each
 row was discarded.
 }
 \description{
-Removes:
+First splits each row that lists more than one \code{ALT} allele, separated by
+commas, into one row per allele, so the output can have more rows than
+\code{vcf} (see the section "Two variants at one position" in
+\code{\link[=vcf_to_id_catalog]{vcf_to_id_catalog()}}). Then removes:
 \itemize{
 \item Rows with identical REF and ALT.
 \item Stray \verb{#CHROM} header repeats.
-\item Duplicated (CHROM, POS, REF, ALT) rows (keeping one copy).
-\item Multiple-ALT rows (comma-separated ALT field).
+\item Duplicated (CHROM, POS, REF, ALT) rows (keeping one copy). Rows that
+share \code{CHROM}, \code{POS} and \code{REF} but differ in \code{ALT} are different
+variants and are kept.
+\item \code{ALT} alleles of multi-allele rows that are not nucleotide sequences,
+such as \code{*}.
 \item Non-standard chromosome names (or those outside
 \code{chr_names_to_process} when supplied).
 \item Substitutions of length > 2 (e.g. \code{ACT>TGA}).

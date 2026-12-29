@@ -9,7 +9,11 @@
 #' The function:
 #' \enumerate{
 #'   \item Optionally filters to PASS variants.
-#'   \item Removes duplicate positions (warns if ALT alleles differ).
+#'   \item Counts each variant once. A variant is identified by
+#'     \code{CHROM}, \code{POS}, \code{REF} and \code{ALT}, so two
+#'     different indels at one position are both counted, and a message
+#'     lists such positions. See the section "Two variants at one
+#'     position" in \code{\link{vcf_to_id_catalog}}.
 #'   \item Tallies counts per Koh 89 category and returns a data frame
 #'     with one row per category (using
 #'     \code{catalog_row_order()$ID89}).
@@ -17,6 +21,7 @@
 #'
 #' @param annot_vcf A data frame with at least columns
 #'   \code{CHROM}, \code{POS}, \code{ALT}, and \code{Koh_89}.
+#'   \code{REF} is used to tell variants apart when it is present.
 #'   If \code{FILTER_PASS} is \code{TRUE}, a \code{FILTER} column
 #'   is also required.
 #'

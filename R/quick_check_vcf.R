@@ -4,11 +4,26 @@
 #' \code{\link{annot_vcf_to_89_catalog}}, and
 #' \code{\link{annot_vcf_to_476_catalog}} to perform shared
 #' preprocessing: rename \code{#CHROM} to \code{CHROM}, optionally
-#' filter to PASS variants, warn about positions with differing ALT
-#' alleles, and deduplicate by position.
+#' filter to PASS variants, remove repeated rows of one variant, and report
+#' positions that have more than one distinct variant.
+#'
+#' @details
+#' A variant is identified by \code{CHROM}, \code{POS}, \code{REF} and
+#' \code{ALT}. Rows that agree on all four are one variant and are counted
+#' once. \code{\link{annotate_id_vcf}} produces such rows when a variant is in
+#' more than one transcript.
+#'
+#' Rows that share \code{CHROM} and \code{POS} but differ in \code{REF} or
+#' \code{ALT} are different variants, and all of them are kept. A message
+#' lists the positions. See the section "Two variants at one position" in
+#' \code{\link{vcf_to_id_catalog}}. Before version 0.1.4 this function kept
+#' one row per \code{CHROM} and \code{POS}, so the second indel at a position
+#' was left out of the catalog.
 #'
 #' @param annot_vcf A data frame with at least columns
 #'   \code{CHROM} (or \code{#CHROM}), \code{POS}, and \code{ALT}.
+#'   \code{REF} is used to tell variants apart when it is present, as it is
+#'   in the output of \code{\link{annotate_id_vcf}}.
 #'   If \code{FILTER_PASS} is \code{TRUE}, a \code{FILTER} column
 #'   is also required.
 #'
@@ -25,8 +40,9 @@
 #' @param do_message If \code{TRUE}, emit diagnostic messages showing
 #'   row counts at each processing step.
 #'
-#' @return A data frame deduplicated by position, with a \code{pos_id}
-#'   column added.
+#' @return A data frame with one row per distinct variant, with a
+#'   \code{pos_id} column (\code{CHROM} and \code{POS} joined by
+#'   \code{"-"}) added.
 #'
 #' @importFrom utils head
 #'
@@ -81,36 +97,54 @@ quick_check_vcf <- function(
   dt[, pos_id := paste0(CHROM, "-", POS)]
   vcf_with_pos_id <- dt
 
-  # Replaced dplyr with data.table for performance:
-  # vcf_with_pos_id %>%
-  #   group_by(pos_id) %>%
-  #   filter(dplyr::n_distinct(ALT) > 1) %>%
-  #   dplyr::select(pos_id, REF, ALT) -> multiple_alts
-  n_alts <- vcf_with_pos_id[, .(n_alt = data.table::uniqueN(ALT)), by = pos_id]
-  multi_pos <- n_alts[n_alt > 1, pos_id]
-  multiple_alts <- vcf_with_pos_id[pos_id %in% multi_pos, .(pos_id, REF, ALT)]
+  # A variant is CHROM, POS, REF and ALT. REF is not a required column, so use
+  # it only when it is there.
+  variant_cols <- intersect(
+    c("CHROM", "POS", "REF", "ALT"),
+    names(vcf_with_pos_id)
+  )
 
-  if (nrow(multiple_alts) > 0) {
+  # Remove repeated rows of one variant. annotate_id_vcf() gives a variant in
+  # more than one transcript one row per transcript.
+  cleaner_dt <- unique(vcf_with_pos_id, by = variant_cols)
+
+  # Rows that share CHROM and POS but differ in REF or ALT are different
+  # variants, and all of them are kept. A VCF writes an indel in a repeat at
+  # the base to the left of the repeat, so a 1 bp insertion and a 1 bp
+  # deletion in one homopolymer have the same POS. Until 0.1.4 this function
+  # kept one row per pos_id, which left the second indel out of the catalog:
+  # 554 indels in the 560 breast cancer genomes of Nik-Zainal et al. (2016),
+  # in 9 tumors (Steve, 2026-12-28). Say which positions these are, so that
+  # a user can look at them.
+  n_variants <- cleaner_dt[, .(n_alt = .N), by = pos_id]
+  multi_pos <- n_variants[n_alt > 1, pos_id]
+
+  if (length(multi_pos) > 0) {
+    shared <- cleaner_dt[pos_id %in% multi_pos]
     max_show <- 20L
-    shown <- head(multiple_alts, max_show)
+    shown <- head(shared, max_show)
     listing <- paste(
-      sprintf("%s REF=%s ALT=%s", shown$pos_id, shown$REF, shown$ALT),
-      collapse = "; "
+      if ("REF" %in% names(shown)) {
+        sprintf("%s REF=%s ALT=%s", shown$pos_id, shown$REF, shown$ALT)
+      } else {
+        sprintf("%s ALT=%s", shown$pos_id, shown$ALT)
+      },
+      collapse = ", "
     )
-    if (nrow(multiple_alts) > max_show) {
+    if (nrow(shared) > max_show) {
       listing <- paste0(
-        listing, "; ... (", nrow(multiple_alts) - max_show, " more)"
+        listing, ", ... (", nrow(shared) - max_show, " more rows)"
       )
     }
-    warning(
-      "Differences in 'ALT'; only 1 ALT value chosen arbitrarily at ",
-      "the following positions: ", listing
+    message(
+      length(multi_pos),
+      ifelse(length(multi_pos) == 1L, " position has", " positions have"),
+      " more than one distinct variant. All of them are kept and counted: ",
+      listing
     )
   }
 
-  # Replaced dplyr with data.table for performance:
-  # vcf_with_pos_id %>% dplyr::distinct(pos_id, .keep_all = TRUE) -> cleaner_vcf
-  cleaner_vcf <- as.data.frame(unique(vcf_with_pos_id, by = "pos_id"))
+  cleaner_vcf <- as.data.frame(cleaner_dt)
   if (do_message) {
     message("num PASS && unique rows = ", nrow(cleaner_vcf))
   }

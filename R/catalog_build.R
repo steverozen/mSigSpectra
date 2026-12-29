@@ -2,9 +2,14 @@
 # annotate_sbs_or_dbs_vcf() / annotate_id_vcf().
 unpack_annotated_vcf <- function(x) {
   if (is.list(x) && !is.data.frame(x) && "annotated.vcf" %in% names(x)) {
-    return(x$annotated.vcf)
+    x <- x$annotated.vcf
   }
-  x
+  # The builders below remove the extra rows of a variant that lies in more
+  # than one transcript with unique(vcf, by = ...). On a plain data.frame or a
+  # tibble, unique() ignores `by` and compares whole rows, so such a variant
+  # was counted once per transcript. A data.table is needed, whatever class
+  # the caller passed.
+  data.table::as.data.table(x)
 }
 
 # -----------------------------------------------------------------------------

@@ -195,14 +195,33 @@ justify_id_vcf <-
       name.of.VCF = name.of.VCF
     )
 
+    # An indel so close to the end of its chromosome that the context window
+    # runs past the end cannot be given its full sequence context.
+    # BSgenome::getSeq() stops with an error for such a window, which until
+    # 0.1.4 stopped the annotation of the whole VCF. Reject the indel instead.
+    context.start <- df3$POS - df3$seq.context.width
+    context.end <- df3$POS + var.width.in.genome + df3$seq.context.width
+    chrom.length <- GenomeInfoDb::seqlengths(ref.genome)[chr.names]
+    beyond.end <- which(context.start < 1 | context.end > chrom.length)
+    if (length(beyond.end) > 0) {
+      dfz.to.remove <- df3[beyond.end, ]
+      dfz.to.remove$discarded.reason <-
+        "Sequence context extends beyond the end of the chromosome"
+      discarded.variants <-
+        rbind(discarded.variants, dfz.to.remove, fill = TRUE)
+      rm(dfz.to.remove)
+      df3 <- df3[-beyond.end, ]
+      chr.names <- chr.names[-beyond.end]
+      var.width.in.genome <- var.width.in.genome[-beyond.end]
+      context.start <- context.start[-beyond.end]
+      context.end <- context.end[-beyond.end]
+    }
+
     # Create a GRanges object with the needed width.
     Ranges <-
       GRanges(
         chr.names,
-        IRanges(
-          start = df3$POS - df3$seq.context.width, # 10,
-          end = df3$POS + var.width.in.genome + df3$seq.context.width
-        ) # 10
+        IRanges(start = context.start, end = context.end)
       )
 
     df3$seq.context <- BSgenome::getSeq(ref.genome, Ranges, as.character = TRUE)

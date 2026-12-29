@@ -85,3 +85,63 @@ test_that("fastrc::fast_rc returns empty character() for empty input", {
   expect_equal(fastrc::fast_rc(character(0)), character(0))
 })
 
+
+# annotate_sbs_or_dbs_vcf() writes one row per transcript, so a substitution
+# in two overlapping genes has two rows, and the catalog builders remove the
+# extra rows with unique(vcf, by = c("CHROM", "ALT", "POS")). For a plain
+# data.frame or a tibble, unique() ignores `by` and compares whole rows, which
+# differ in the transcript columns, so the substitution was counted twice.
+# On an ovarian cancer genome this inflated SBS96 from 7,913 to 8,012 (found
+# 2026-12-29). The builders received a data.table only when they were given
+# the annotator's return value unchanged.
+as_each_class <- function(dt) {
+  out <- list(data.table = dt, data.frame = as.data.frame(dt))
+  if ("" != system.file(package = "tibble")) {
+    out$tibble <- tibble::as_tibble(dt)
+  }
+  out
+}
+
+test_that("a substitution in two transcripts is counted once, for every input class", {
+  ctx <- function(ref) paste0("ACGTACGTAC", ref, "GTACGTACGT")
+  # 1:100 is in two genes on opposite strands, 1:200 in two genes on the same
+  # strand, 2:300 in one gene.
+  ann <- data.table::data.table(
+    CHROM = c("1", "1", "1", "1", "2"),
+    POS = c(100L, 100L, 200L, 200L, 300L),
+    REF = c("C", "C", "G", "G", "T"),
+    ALT = c("T", "T", "A", "A", "C"),
+    seq.21bases = c(ctx("C"), ctx("C"), ctx("G"), ctx("G"), ctx("T")),
+    trans.strand = c("-", "+", "-", "-", "+"),
+    trans.gene.symbol = c("G1", "G2", "G3", "G4", "G5"),
+    bothstrand = c(TRUE, TRUE, FALSE, FALSE, FALSE)
+  )
+  for (cls in names(as_each_class(ann))) {
+    x <- as_each_class(ann)[[cls]]
+    expect_equal(sum(vcf_to_sbs_catalog(x, type = "SBS96")), 3, info = cls)
+    expect_equal(sum(vcf_to_sbs_catalog(x, type = "SBS1536")), 3, info = cls)
+    # The substitution on both strands is left out of the stranded catalog.
+    expect_equal(sum(vcf_to_sbs_catalog(x, type = "SBS192")), 2, info = cls)
+  }
+})
+
+test_that("a doublet in two transcripts is counted once, for every input class", {
+  ctx <- function(ref) paste0("ACGTACGTAC", ref, "TACGTACGT")
+  ann <- data.table::data.table(
+    CHROM = c("1", "1", "2"),
+    POS = c(100L, 100L, 300L),
+    REF = c("AC", "AC", "CC"),
+    ALT = c("CA", "CA", "AA"),
+    seq.21bases = c(ctx("AC"), ctx("AC"), ctx("CC")),
+    trans.strand = c("-", "-", "+"),
+    trans.gene.symbol = c("G1", "G2", "G3"),
+    bothstrand = c(FALSE, FALSE, FALSE)
+  )
+  for (cls in names(as_each_class(ann))) {
+    x <- as_each_class(ann)[[cls]]
+    for (type in c("DBS78", "DBS136", "DBS144")) {
+      expect_equal(sum(vcf_to_dbs_catalog(x, type = type)), 2,
+                   info = paste(cls, type))
+    }
+  }
+})

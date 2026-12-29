@@ -238,6 +238,11 @@ canonicalized.  `check_and_remove_discarded_variants()` removes them;
 `vcf_to_catalog()` ultimately drops them when the pentanucleotide
 context contains `N` and warns.
 
+An indel of one undetermined base, such as `REF = "A"`, `ALT = "AN"`, is
+annotated, with the class `Cannot categorize indel of N` in all three indel
+schemes. `vcf_to_id_catalog()` leaves it out of the catalog and says so in a
+message.
+
 ### 6. FILTER conventions vary by caller
 
 The default `read_vcf(filter = TRUE)` keeps rows where `FILTER` is in
@@ -285,6 +290,14 @@ is returned as it was given. Three things are not handled:
 
 For a human genome `23` and `24` are read as X and Y, and for a mouse
 genome `20` and `21`.
+
+**An indel at the very end of a chromosome is not annotated.**
+`annotate_id_vcf()` reads the reference sequence on both sides of an indel,
+20 times the length of the indel and 21 bases at least. When that window
+runs past the first or last base of the chromosome, the indel is returned in
+`discarded.variants` with the reason `Sequence context extends beyond the
+end of the chromosome`. In GRCh37 this can happen at the end of chromosome
+17, which has no run of `N` there.
 
 ### Suggested defensive pipeline
 

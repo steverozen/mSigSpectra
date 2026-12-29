@@ -62,6 +62,10 @@
 #' * `ID variant whose REF alleles do not match the extracted sequence from
 #'   ref.genome`: `REF` is not what the reference genome has at `POS`. This
 #'   usually means that the VCF was made with another genome build.
+#' * `Sequence context extends beyond the end of the chromosome`: the indel
+#'   is so close to the first or last base of its chromosome that the
+#'   sequence context it needs, 20 times its length on each side and 21
+#'   bases at least, does not fit.
 #' * `Variant has ambiguous REF base`: the first base of `REF` is not A, C,
 #'   G or T, for example N.
 #' * `ID variant with same number of bases for REF and ALT alleles`: a

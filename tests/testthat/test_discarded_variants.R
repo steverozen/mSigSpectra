@@ -141,3 +141,43 @@ test_that("an indel whose shorter allele has several bases gets its own reason",
   expect_match(d$discarded.reason[d$REF == wrong],
                "do not match the extracted sequence")
 })
+
+test_that("an indel too close to the end of a chromosome is rejected with a reason", {
+  skip_if("" == system.file(package = "BSgenome.Hsapiens.1000genomes.hs37d5"))
+  # The sequence context of an indel is 20 times its length on each side, 21
+  # bases at least. For an indel near the end of a chromosome that window ran
+  # past the end, BSgenome::getSeq() stopped with "trying to load regions
+  # beyond the boundaries of non-circular sequence", and not one indel of the
+  # VCF was annotated. An ovarian cancer genome had a 39 bp insertion 259
+  # bases from the end of chromosome 17 (found 2026-12-29).
+  genome <- BSgenome.Hsapiens.1000genomes.hs37d5::BSgenome.Hsapiens.1000genomes.hs37d5
+  chr17_length <- GenomeInfoDb::seqlengths(genome)[["17"]]
+  near_end <- chr17_length - 259L
+  ref_near_end <- as.character(BSgenome::getSeq(
+    genome, GenomicRanges::GRanges("17", IRanges::IRanges(near_end, near_end))
+  ))
+  # NC_007605 starts with A, C, G and T bases, where chromosomes 1 to 22
+  # start with N.
+  ref_near_start <- as.character(BSgenome::getSeq(
+    genome, GenomicRanges::GRanges("NC_007605", IRanges::IRanges(5L, 5L))
+  ))
+  vcf <- data.frame(
+    CHROM = c("17", "NC_007605", "7"),
+    POS = c(near_end, 5L, 122618109L),
+    REF = c(ref_near_end, ref_near_start, "G"),
+    ALT = c(paste0(ref_near_end, strrep("TAGGGC", 6), "TAG"),
+            paste0(ref_near_start, "A"), "GC"),
+    stringsAsFactors = FALSE
+  )
+  out <- suppressWarnings(suppressMessages(annotate_id_vcf(
+    vcf, ref_genome = "GRCh37", name_of_vcf = "t",
+    add_transcript_ranges = FALSE
+  )))
+  expect_equal(out$annotated.vcf$CHROM, "7")
+  expect_equal(nrow(out$discarded.variants), 2L)
+  expect_setequal(out$discarded.variants$CHROM, c("17", "NC_007605"))
+  expect_true(all(
+    out$discarded.variants$discarded.reason ==
+      "Sequence context extends beyond the end of the chromosome"
+  ))
+})

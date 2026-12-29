@@ -127,6 +127,10 @@ base, as in \code{REF = "AG"}, \code{ALT = "T"}.
 once, or an indel that is not written in its shortest form.
 \item \verb{ID variant whose REF alleles do not match the extracted sequence from ref.genome}: \code{REF} is not what the reference genome has at \code{POS}. This
 usually means that the VCF was made with another genome build.
+\item \verb{Sequence context extends beyond the end of the chromosome}: the indel
+is so close to the first or last base of its chromosome that the
+sequence context it needs, 20 times its length on each side and 21
+bases at least, does not fit.
 \item \verb{Variant has ambiguous REF base}: the first base of \code{REF} is not A, C,
 G or T, for example N.
 \item \verb{ID variant with same number of bases for REF and ALT alleles}: a

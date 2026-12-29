@@ -5,7 +5,8 @@ test_that("split_vcf classifies rows by REF/ALT length alone", {
     REF   = c("A", "AT", "ATG", "A", "ATC", "A"),
     ALT   = c("G", "GC", "CCC", "ATG", "AT", "GC")
   )
-  out <- suppressWarnings(split_vcf(vcf))
+  # ATC>AT is rewritten as TC>T, with a message. It is an indel either way.
+  out <- suppressMessages(suppressWarnings(split_vcf(vcf)))
   expect_equal(nrow(out$SBS), 1L)           # A>G
   expect_equal(nrow(out$DBS), 1L)           # AT>GC
   expect_equal(nrow(out$ID),  3L)           # A>ATG, ATC>AT, A>GC (all unequal)

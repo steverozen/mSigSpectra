@@ -39,7 +39,11 @@ standard_chrom_name <- function(df) {
 #'
 #' @keywords internal
 standard_chrom_name_new <- function(df, name.of.VCF = NULL) {
-  discarded.variants <- df[0, ]
+  # The removed rows of each pattern, combined after the loop. Every piece
+  # has the columns of df plus discarded.reason, so they can be bound without
+  # fill. Starting from df[0, ], which lacks discarded.reason, made rbind()
+  # stop with an error when df was a data.table (fixed in 0.1.4).
+  removed <- list()
   patterns <- list(
     list(pat = "GL",   label = "GL"),
     list(pat = "KI",   label = "KI"),
@@ -65,15 +69,15 @@ standard_chrom_name_new <- function(df, name.of.VCF = NULL) {
       to.remove <- df[hits, ]
       to.remove$discarded.reason <-
         paste0("Chromosome name contains \"", p$label, "\"")
-      discarded.variants <- rbind(discarded.variants, to.remove)
+      removed[[length(removed) + 1L]] <- to.remove
       df <- df[!hits, ]
     }
   }
 
-  if (nrow(discarded.variants) == 0) {
+  if (length(removed) == 0) {
     list(df = df)
   } else {
-    list(df = df, discarded.variants = discarded.variants)
+    list(df = df, discarded.variants = do.call(rbind, removed))
   }
 }
 

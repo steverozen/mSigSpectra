@@ -51,6 +51,11 @@
 * `annotate_id_vcf()` no longer stops with an error when it is given a plain
   data frame and has to discard a row.
 
+* `annotate_id_vcf()` no longer stops with an error when the VCF has a
+  variant on the mitochondrial chromosome or on an unplaced contig such as
+  `GL000220.1`. Such variants are discarded with a recorded reason, as was
+  intended. The error was in `check_and_remove_discarded_variants()`.
+
 * `gen_89_type_string()` now returns `"Del(C):R(6,)"` rather than
   `"Del(C):R(6,9)"` for a single-base C deletion in a repeat of 6 or more.
   Koh et al. spell this one class with a closed interval, but

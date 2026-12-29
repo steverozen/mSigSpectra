@@ -27,6 +27,63 @@ test_that("standard_chrom_name_new returns a list with df + discarded.variants",
   expect_true("discarded.reason" %in% names(out$discarded.variants))
 })
 
+test_that("standard_chrom_name_new accepts a data.table", {
+  # check_and_remove_discarded_variants() always passes a data.table. Until
+  # 0.1.4 this stopped with an error at the first non-standard chromosome,
+  # so annotate_id_vcf() failed on a VCF with a variant on MT or on an
+  # unplaced contig.
+  dt <- data.table::data.table(
+    CHROM = c("1", "MT", "GL000220.1", "2"),
+    POS = 1:4
+  )
+  out <- suppressWarnings(standard_chrom_name_new(dt))
+  expect_equal(out$df$CHROM, c("1", "2"))
+  expect_equal(out$discarded.variants$CHROM, c("GL000220.1", "MT"))
+  expect_equal(
+    out$discarded.variants$discarded.reason,
+    c("Chromosome name contains \"GL\"", "Chromosome name contains \"M\"")
+  )
+})
+
+test_that("check_and_remove_discarded_variants discards non-standard chromosomes", {
+  vcf <- data.frame(
+    CHROM = c("1", "MT", "GL000220.1"),
+    POS = c(100L, 200L, 300L),
+    REF = c("AT", "CA", "G"),
+    ALT = c("A", "C", "GT"),
+    stringsAsFactors = FALSE
+  )
+  for (input in list(vcf, data.table::as.data.table(vcf))) {
+    out <- suppressWarnings(check_and_remove_discarded_variants(input))
+    expect_equal(out$df$CHROM, "1")
+    expect_equal(nrow(out$discarded.variants), 2L)
+    expect_true(all(grepl("^Chromosome name contains",
+                          out$discarded.variants$discarded.reason)))
+  }
+})
+
+test_that("annotate_id_vcf discards an indel on MT and annotates the rest", {
+  skip_if("" == system.file(package = "BSgenome.Hsapiens.1000genomes.hs37d5"))
+  g <- normalize_genome_arg("GRCh37")
+  ref <- as.character(BSgenome::getSeq(g, "1", start = 1000200L, end = 1000200L))
+  vcf <- data.frame(
+    CHROM = c("1", "MT"),
+    POS = c(1000200L, 310L),
+    REF = c(ref, "T"),
+    ALT = c(paste0(ref, "T"), "TC"),
+    FILTER = "PASS",
+    stringsAsFactors = FALSE
+  )
+  a <- suppressMessages(annotate_id_vcf(
+    vcf, ref_genome = "GRCh37", name_of_vcf = "t",
+    add_transcript_ranges = FALSE
+  ))
+  expect_equal(a$annotated.vcf$CHROM, "1")
+  expect_equal(a$discarded.variants$CHROM, "MT")
+  expect_equal(a$discarded.variants$discarded.reason,
+               "Chromosome name contains \"M\"")
+})
+
 test_that("standard_chrom_name_new returns no discarded element when all rows are standard", {
   df <- data.frame(CHROM = c("1", "2", "X", "Y"), POS = 1:4)
   out <- standard_chrom_name_new(df)

@@ -7,6 +7,10 @@ It is mainly a bug-fix release.
   `annot_vcf_to_89_catalog()` and `annot_vcf_to_83_catalog()` discarded,
   without a warning, variants whose class label was not one of the canonical
   row labels. They now stop with an error that names the labels.
+* The catalogs now count every variant when two variants are at one
+  position. Previously only one of two different indels at one position was
+  counted, and a row that listed several `ALT` alleles separated by commas
+  was discarded. Such a row is now split into one row per allele.
 * A `browser()` call that was left in `gen_89_type_string()` is removed. That
   branch now raises an error.
 * The compiled routine is registered with `R_forceSymbols(dll, TRUE)`, which
@@ -22,7 +26,7 @@ It is mainly a bug-fix release.
 0 ERRORs, 0 WARNINGs and 1 NOTE in each of the five environments of the
 r-lib/actions/check-r-package GitHub Actions matrix (macOS-latest release,
 Windows-latest release, Ubuntu-latest devel / release / oldrel-1, run
-https://github.com/steverozen/mSigSpectra/actions/runs/52442988544), with
+https://github.com/steverozen/mSigSpectra/actions/runs/52470596969), with
 the four CRAN incoming-feasibility environment variables set
 (`_R_CHECK_CRAN_INCOMING_`, `_R_CHECK_CRAN_INCOMING_REMOTE_`,
 `_R_CHECK_CRAN_INCOMING_CHECK_FILE_URIS_`,

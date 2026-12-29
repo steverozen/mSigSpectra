@@ -56,8 +56,10 @@ and (when transcript ranges are available) the transcript columns of
 so \code{annotated.vcf} can have more rows than \code{vcf} (see
 \code{\link[=add_transcript_strand]{add_transcript_strand()}}). To add a genic / intergenic label, call
 \code{\link[=add_dna_region]{add_dna_region()}} on it.
-\item \code{discarded.variants}: rows that could not be justified, or \code{NULL} if
-none were discarded.
+\item \code{discarded.variants}: the rows that were not annotated, with the
+reason in the column \code{discarded.reason}, or \code{NULL} if every row was
+annotated. See the sections "Chromosome names" and "Rows that are not
+annotated".
 }
 }
 \description{
@@ -82,3 +84,62 @@ original position is \code{POS + pos_shift}. All later steps, including
 transcript-strand annotation and classification, use the left-justified
 \code{POS}, \code{REF} and \code{ALT}.
 }
+\section{Chromosome names}{
+
+Indels on the mitochondrial chromosome and on unplaced, unlocalized,
+alternate and fix sequences are not annotated. A row is removed when its
+\code{CHROM} contains \code{GL}, \code{KI}, \code{random}, \code{M}, \code{JH}, \code{fix} or \code{alt}, or
+starts with \code{Hs}. The test is case sensitive and looks at part of the
+name, so \code{MT}, \code{chrM}, \code{GL000220.1}, \code{chrUn_KI270742v1} and
+\code{chr1_KI270706v1_random} are all removed. The removed rows are returned
+in \code{discarded.variants} with a reason such as
+\verb{Chromosome name contains "M"}. For the three genomes that the package
+knows by name, this leaves the autosomes, X and Y, with one exception:
+the Epstein-Barr virus sequence \code{NC_007605} and the decoy sequence
+\code{hs37d5} of \code{BSgenome.Hsapiens.1000genomes.hs37d5} are not removed, and
+an indel on one of them is annotated like the others.
+
+A name that is left has to be a sequence of \code{ref_genome}, with or without
+the prefix \code{chr}. The prefix does not have to be the same in the VCF and
+in the genome: \code{1} and \code{chr1} both work with a genome that uses either
+form, and \code{CHROM} is returned as it was given. Two things stop the
+function with an error. The first is a VCF that mixes the two forms, such
+as \code{chr1} and \code{2}. The second is a prefix that is not lowercase, such as
+\code{Chr1} or \code{CHR1}. For a human genome \code{23} and \code{24} are read as X and Y,
+and for a mouse genome \code{20} and \code{21}.
+}
+
+\section{Rows that are not annotated}{
+
+A row that is not a plain insertion or deletion on one of those
+chromosomes is removed and returned in \code{discarded.variants}, with the
+reason in the column \code{discarded.reason}. A plain deletion is written
+like \code{REF = "ACG"}, \code{ALT = "A"} and a plain insertion like \code{REF = "A"},
+\code{ALT = "ACC"}, so the shorter allele is the one base before the indel.
+The reasons are:
+\itemize{
+\item \verb{Chromosome name contains "..."}, described above.
+\item \verb{Complex indel}: \code{REF} and \code{ALT} differ in length and in their first
+base, as in \code{REF = "AG"}, \code{ALT = "T"}.
+\item \verb{Complex indel: shorter allele has more than one base}: \code{REF} and
+\code{ALT} share their first base, but both have more than one base, as in
+\code{REF = "ACG"}, \code{ALT = "ATTTT"}. This is a deletion and an insertion at
+once, or an indel that is not written in its shortest form.
+\item \verb{ID variant whose REF alleles do not match the extracted sequence from ref.genome}: \code{REF} is not what the reference genome has at \code{POS}. This
+usually means that the VCF was made with another genome build.
+\item \verb{Variant has ambiguous REF base}: the first base of \code{REF} is not A, C,
+G or T, for example N.
+\item \verb{ID variant with same number of bases for REF and ALT alleles}: a
+substitution in an indel VCF.
+\item \verb{ALT allele of a multi-allele row is not a nucleotide sequence}: an
+allele such as \code{*} on a row with several alleles.
+\item \verb{Variant with same REF and ALT}, \verb{Variant has empty REF or ALT alleles} and \verb{REF or ALT is NA}.
+}
+
+A row is not removed because it shares its position with another row.
+Two different indels at one position are both annotated, and a row with
+several \code{ALT} alleles (\code{ALT = "GC,GT"}) is split into one row per allele
+first. See the sections "Two variants at one position" and "Several ALT
+alleles on one row" in \code{\link[=vcf_to_id_catalog]{vcf_to_id_catalog()}}.
+}
+

@@ -49,11 +49,24 @@ requested ID classification scheme.
 
 A VCF writes an indel in a repeat at the base to the left of the repeat.
 Two different indels in one repeat tract therefore have the same \code{CHROM}
-and \code{POS}. For example, a tract of 9 A can have a 1 bp insertion
-(\code{REF = "G"}, \code{ALT = "GA"}) and a 1 bp deletion (\code{REF = "GA"},
-\code{ALT = "G"}) in the same tumor, and both are written at the G before the
-tract. Two deletions of different lengths, or two different insertions,
-can share a position in the same way.
+and \code{POS}. The three kinds are shown here with rows from the 560 breast
+cancer genomes of Nik-Zainal et al. (2016). Positions are in GRCh37, and
+the base in square brackets is the base at \code{POS}.
+\itemize{
+\item \strong{An insertion and a deletion next to each other.} Tumor PD23564a has
+two rows at 1:63691439, the G before a run of 9 A
+(\verb{CCAGAAAA[G]AAAAAAAAATGGGG}). The row \code{REF = "G"}, \code{ALT = "GA"} adds
+an A to the run (\verb{INS:T:1:5+}), and the row \code{REF = "GA"}, \code{ALT = "G"}
+removes one (\verb{DEL:T:1:5+}).
+\item \strong{Two deletions.} The same tumor has two rows at 3:53050172
+(\verb{GGACAAAG[T]GAAAAAAAAAAACAAAA}). The row \code{REF = "TG"}, \code{ALT = "T"}
+deletes the G (\code{DEL:C:1:0}), and the row \code{REF = "TGA"}, \code{ALT = "T"}
+deletes GA (\code{DEL:repeats:2:0}).
+\item \strong{Two insertions.} Tumor PD10011a has two rows at 7:122618109
+(\verb{TACCTAAT[G]TAAATGATGA}), both with \code{REF = "G"}. \code{ALT = "GC"} inserts
+a C (\code{INS:C:1:0}) and \code{ALT = "GT"} inserts a T (\code{INS:T:1:1}). Tumors
+PD13602a and PD8660a2 have the same two rows.
+}
 
 These are different mutations, and each one is counted, in its own
 category. A variant is identified by \code{CHROM}, \code{POS}, \code{REF} and \code{ALT}.
@@ -62,28 +75,66 @@ as happens when \code{\link[=annotate_id_vcf]{annotate_id_vcf()}} gives a varian
 transcript. A message lists the positions that have more than one
 distinct variant.
 
+The package cannot tell whether two indels at one position are two
+alleles in the tumor or one event that the variant caller reported in two
+ways. That would need the read support, which is not in \code{REF} and \code{ALT}.
+It counts what the caller reported. The two insertions at 7:122618109,
+reported in three tumors, show why this cannot be decided from the rows
+alone.
+}
+
+\section{Several ALT alleles on one row}{
+
 The two variants can also be on one row, with the alleles separated by
-commas in \code{ALT} (\code{REF = "G"}, \code{ALT = "GC,GT"}). \code{\link[=split_vcf]{split_vcf()}} and
+commas in \code{ALT}, as in \code{REF = "G"}, \code{ALT = "GC,GT"} for the two
+insertions above. \code{\link[=split_vcf]{split_vcf()}} and
 \code{\link[=check_and_remove_discarded_variants]{check_and_remove_discarded_variants()}}, which \code{\link[=annotate_id_vcf]{annotate_id_vcf()}} calls,
 split such a row into one row per allele, so both ways of writing the
 two variants give the same catalog.
 
-The package cannot tell whether two indels at one position are two
-alleles in the tumor or one event that the variant caller reported in two
-ways. That would need the read support, which is not in \code{REF} and \code{ALT}.
-It counts what the caller reported.
+A row with several alleles has one \code{REF} for all of them, long enough
+for its longest deletion. A shorter deletion or an insertion on the same
+row therefore ends with bases that it shares with \code{REF}. Written on one
+row, the two deletions at 3:53050172 above would be \code{REF = "TGA"},
+\code{ALT = "TA,T"}, where \code{TGA} to \code{TA} is the deletion of the G. Each
+allele of a split row is rewritten as it would be on a row of its own,
+here as \code{REF = "TG"}, \code{ALT = "T"}, by removing the bases that \code{REF} and
+\code{ALT} share at the end and then at the start. See
+\code{\link[=expand_multi_allele_rows]{expand_multi_allele_rows()}}.
 
-Two indels at one position are rare. In the 560 breast cancer genomes of
-Nik-Zainal et al. (2016) there were 558 such positions among 369,102
-annotated indels (0.15\%). They were in 13 of the 560 tumors, and 262 of
-them were in one tumor. At 546 of the positions the two indels were an
-insertion and a deletion, at 8 they were two deletions, and at 4 they
-were two insertions. None of the positions had more than two indels.
+Whether a data set uses one row or two depends on the variant caller.
+The 560 breast cancer genomes and the consensus calls of the Pan-Cancer
+Analysis of Whole Genomes (PCAWG) Consortium (2020) use one row per
+allele and have no row with several alleles. In the whole genome
+sequences of metastatic tumors of the Hartwig Medical Foundation
+(Priestley et al. 2019) it is the other way round. In 300 of those
+tumors, 714 of 11,264,425 rows listed two or three alleles (564 rows of
+indels and 150 rows of substitutions), and none of the tumors had two
+indel rows at one position.
+}
+
+\section{How often two variants are at one position}{
+
+Two indels at one position are rare. In the 560 breast cancer genomes
+there were 558 such positions among 369,102 annotated indels (0.15\%).
+They were in 13 of the 560 tumors, and 262 of them were in one tumor. At
+546 of the positions the two indels were an insertion and a deletion, at
+8 they were two deletions, and at 4 they were two insertions. At 522 of
+the 546, the two were a 1 bp insertion and a 1 bp deletion of the same
+base in a run of 6 or more of that base, as in the first example. None
+of the positions had more than two indels.
+
+In the PCAWG consensus indel calls of 2,783 tumors there were 7,502 such
+positions among 3,965,248 annotated indels (0.19\%), in 172 tumors. At
+6,005 of them the two indels were an insertion and a deletion, at 1,082
+two insertions and at 394 two deletions. 21 positions had three indels.
 
 Substitutions are treated in the same way. \code{\link[=vcf_to_sbs_catalog]{vcf_to_sbs_catalog()}} and
 \code{\link[=vcf_to_dbs_catalog]{vcf_to_dbs_catalog()}} count two different substitutions at one position
 as two mutations, whether they were on two rows or on one row that
-\code{\link[=split_vcf]{split_vcf()}} split.
+\code{\link[=split_vcf]{split_vcf()}} split. They are much rarer than two indels at one
+position. See the section "Two substitutions at one position" in
+\code{\link[=vcf_to_sbs_catalog]{vcf_to_sbs_catalog()}}.
 
 Before version 0.1.4 three things were different. Of two indels at one
 position with different \code{REF}, only the first row was counted. Two indels
@@ -96,4 +147,12 @@ several \code{ALT} alleles was discarded. In the 560 breast cancer genomes,
 Nik-Zainal S, et al. (2016). Landscape of somatic mutations
 in 560 breast cancer whole-genome sequences. \emph{Nature} 534, 47-54.
 \doi{10.1038/nature17676}.
+
+The ICGC/TCGA Pan-Cancer Analysis of Whole Genomes Consortium (2020).
+Pan-cancer analysis of whole genomes. \emph{Nature} 578, 82-93.
+\doi{10.1038/s41586-020-1969-6}.
+
+Priestley P, et al. (2019). Pan-cancer whole-genome analyses of
+metastatic solid tumours. \emph{Nature} 575, 210-216.
+\doi{10.1038/s41586-019-1689-y}.
 }

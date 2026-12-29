@@ -16,7 +16,8 @@ check_and_remove_discarded_variants(
 \item{name_of_vcf}{Optional name, used in warning messages.}
 
 \item{chr_names_to_process}{Optional character vector of chromosome
-names to keep (overrides the default non-standard-contig filter).}
+names to keep. It replaces the test on the chromosome name described
+above.}
 }
 \value{
 A list with element \code{df}, the retained rows of \code{vcf} (same
@@ -28,8 +29,9 @@ row was discarded.
 \description{
 First splits each row that lists more than one \code{ALT} allele, separated by
 commas, into one row per allele, so the output can have more rows than
-\code{vcf} (see the section "Two variants at one position" in
-\code{\link[=vcf_to_id_catalog]{vcf_to_id_catalog()}}). Then removes:
+\code{vcf}. Each allele of a split row is rewritten without the bases it
+shares with \code{REF} (see the section "Several ALT alleles on one row" in
+\code{\link[=vcf_to_id_catalog]{vcf_to_id_catalog()}} and \code{\link[=expand_multi_allele_rows]{expand_multi_allele_rows()}}). Then removes:
 \itemize{
 \item Rows with identical REF and ALT.
 \item Stray \verb{#CHROM} header repeats.
@@ -38,11 +40,20 @@ share \code{CHROM}, \code{POS} and \code{REF} but differ in \code{ALT} are diffe
 variants and are kept.
 \item \code{ALT} alleles of multi-allele rows that are not nucleotide sequences,
 such as \code{*}.
-\item Non-standard chromosome names (or those outside
-\code{chr_names_to_process} when supplied).
+\item Rows on the mitochondrial chromosome and on unplaced, unlocalized,
+alternate and fix sequences: those whose \code{CHROM} contains \code{GL}, \code{KI},
+\code{random}, \code{M}, \code{JH}, \code{fix} or \code{alt}, or starts with \code{Hs}. The test is
+case sensitive and looks at part of the name, so \code{MT}, \code{chrM} and
+\code{GL000220.1} are removed. When \code{chr_names_to_process} is supplied, the
+rows whose \code{CHROM} is not in it are removed instead.
 \item Substitutions of length > 2 (e.g. \code{ACT>TGA}).
 \item Complex indels (\code{REF[1] != ALT[1]}).
 \item Wrong DBS rows where REF and ALT share a base at the same position.
-\item Variants whose REF base is not in \verb{\{A, C, G, T\}}.
+\item Variants whose first REF base is not in \verb{\{A, C, G, T\}}.
 }
+}
+\details{
+The function does not change \code{CHROM}. It does not add or remove a \code{chr}
+prefix, which the annotators do when they look up the reference genome
+(see the section "Chromosome names" in \code{\link[=annotate_id_vcf]{annotate_id_vcf()}}).
 }

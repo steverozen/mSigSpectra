@@ -21,6 +21,62 @@
 #' transcript-strand annotation and classification, use the left-justified
 #' `POS`, `REF` and `ALT`.
 #'
+#' @section Chromosome names:
+#' Indels on the mitochondrial chromosome and on unplaced, unlocalized,
+#' alternate and fix sequences are not annotated. A row is removed when its
+#' `CHROM` contains `GL`, `KI`, `random`, `M`, `JH`, `fix` or `alt`, or
+#' starts with `Hs`. The test is case sensitive and looks at part of the
+#' name, so `MT`, `chrM`, `GL000220.1`, `chrUn_KI270742v1` and
+#' `chr1_KI270706v1_random` are all removed. The removed rows are returned
+#' in `discarded.variants` with a reason such as
+#' `Chromosome name contains "M"`. For the three genomes that the package
+#' knows by name, this leaves the autosomes, X and Y, with one exception:
+#' the Epstein-Barr virus sequence `NC_007605` and the decoy sequence
+#' `hs37d5` of `BSgenome.Hsapiens.1000genomes.hs37d5` are not removed, and
+#' an indel on one of them is annotated like the others.
+#'
+#' A name that is left has to be a sequence of `ref_genome`, with or without
+#' the prefix `chr`. The prefix does not have to be the same in the VCF and
+#' in the genome: `1` and `chr1` both work with a genome that uses either
+#' form, and `CHROM` is returned as it was given. Two things stop the
+#' function with an error. The first is a VCF that mixes the two forms, such
+#' as `chr1` and `2`. The second is a prefix that is not lowercase, such as
+#' `Chr1` or `CHR1`. For a human genome `23` and `24` are read as X and Y,
+#' and for a mouse genome `20` and `21`.
+#'
+#' @section Rows that are not annotated:
+#' A row that is not a plain insertion or deletion on one of those
+#' chromosomes is removed and returned in `discarded.variants`, with the
+#' reason in the column `discarded.reason`. A plain deletion is written
+#' like `REF = "ACG"`, `ALT = "A"` and a plain insertion like `REF = "A"`,
+#' `ALT = "ACC"`, so the shorter allele is the one base before the indel.
+#' The reasons are:
+#'
+#' * `Chromosome name contains "..."`, described above.
+#' * `Complex indel`: `REF` and `ALT` differ in length and in their first
+#'   base, as in `REF = "AG"`, `ALT = "T"`.
+#' * `Complex indel: shorter allele has more than one base`: `REF` and
+#'   `ALT` share their first base, but both have more than one base, as in
+#'   `REF = "ACG"`, `ALT = "ATTTT"`. This is a deletion and an insertion at
+#'   once, or an indel that is not written in its shortest form.
+#' * `ID variant whose REF alleles do not match the extracted sequence from
+#'   ref.genome`: `REF` is not what the reference genome has at `POS`. This
+#'   usually means that the VCF was made with another genome build.
+#' * `Variant has ambiguous REF base`: the first base of `REF` is not A, C,
+#'   G or T, for example N.
+#' * `ID variant with same number of bases for REF and ALT alleles`: a
+#'   substitution in an indel VCF.
+#' * `ALT allele of a multi-allele row is not a nucleotide sequence`: an
+#'   allele such as `*` on a row with several alleles.
+#' * `Variant with same REF and ALT`, `Variant has empty REF or ALT
+#'   alleles` and `REF or ALT is NA`.
+#'
+#' A row is not removed because it shares its position with another row.
+#' Two different indels at one position are both annotated, and a row with
+#' several `ALT` alleles (`ALT = "GC,GT"`) is split into one row per allele
+#' first. See the sections "Two variants at one position" and "Several ALT
+#' alleles on one row" in [vcf_to_id_catalog()].
+#'
 #' @param vcf An in-memory ID VCF as a `data.frame` / `data.table`. Expects
 #'   a "context base" to the left of the indel, e.g. `REF = "ACG"`,
 #'   `ALT = "A"` (deletion of `CG`) or `REF = "A"`, `ALT = "ACC"` (insertion
@@ -51,8 +107,10 @@
 #'     so `annotated.vcf` can have more rows than `vcf` (see
 #'     [add_transcript_strand()]). To add a genic / intergenic label, call
 #'     [add_dna_region()] on it.
-#'   * `discarded.variants`: rows that could not be justified, or `NULL` if
-#'     none were discarded.
+#'   * `discarded.variants`: the rows that were not annotated, with the
+#'     reason in the column `discarded.reason`, or `NULL` if every row was
+#'     annotated. See the sections "Chromosome names" and "Rows that are not
+#'     annotated".
 #'
 #' @export
 annotate_id_vcf <- function(vcf,

@@ -10,8 +10,13 @@
 #' (`REF = "G"`, `ALT = "A,C"`), is first split into one row per allele, with
 #' a message, and each allele is then classified on its own. The result is
 #' the same as when the alleles are on separate rows. The other columns are
-#' copied to each new row unchanged. An allele of such a row that is not a
-#' nucleotide sequence, such as `*`, is discarded with a recorded reason.
+#' copied to each new row unchanged. Each allele of a split row is rewritten
+#' without the bases that it shares with `REF`, because the row has one
+#' `REF` for all its alleles: `REF = "GA"`, `ALT = "G,TA"` becomes the
+#' deletion `GA` to `G` and the single base substitution `G` to `T`, not a
+#' doublet substitution `GA` to `TA` (see [expand_multi_allele_rows()]). An
+#' allele of such a row that is not a nucleotide sequence, such as `*`, is
+#' discarded with a recorded reason.
 #' Before version 0.1.4 a row with several alleles was treated as an indel,
 #' because `REF` and `ALT` differ in length, and [annotate_id_vcf()] then
 #' discarded it.

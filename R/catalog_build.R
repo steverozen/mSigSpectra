@@ -160,11 +160,23 @@ empty_dbs_catalog <- function(type, ref_genome, region, sample_name) {
 #' @section Two variants at one position:
 #' A VCF writes an indel in a repeat at the base to the left of the repeat.
 #' Two different indels in one repeat tract therefore have the same `CHROM`
-#' and `POS`. For example, a tract of 9 A can have a 1 bp insertion
-#' (`REF = "G"`, `ALT = "GA"`) and a 1 bp deletion (`REF = "GA"`,
-#' `ALT = "G"`) in the same tumor, and both are written at the G before the
-#' tract. Two deletions of different lengths, or two different insertions,
-#' can share a position in the same way.
+#' and `POS`. The three kinds are shown here with rows from the 560 breast
+#' cancer genomes of Nik-Zainal et al. (2016). Positions are in GRCh37, and
+#' the base in square brackets is the base at `POS`.
+#'
+#' * **An insertion and a deletion next to each other.** Tumor PD23564a has
+#'   two rows at 1:63691439, the G before a run of 9 A
+#'   (`CCAGAAAA[G]AAAAAAAAATGGGG`). The row `REF = "G"`, `ALT = "GA"` adds
+#'   an A to the run (`INS:T:1:5+`), and the row `REF = "GA"`, `ALT = "G"`
+#'   removes one (`DEL:T:1:5+`).
+#' * **Two deletions.** The same tumor has two rows at 3:53050172
+#'   (`GGACAAAG[T]GAAAAAAAAAAACAAAA`). The row `REF = "TG"`, `ALT = "T"`
+#'   deletes the G (`DEL:C:1:0`), and the row `REF = "TGA"`, `ALT = "T"`
+#'   deletes GA (`DEL:repeats:2:0`).
+#' * **Two insertions.** Tumor PD10011a has two rows at 7:122618109
+#'   (`TACCTAAT[G]TAAATGATGA`), both with `REF = "G"`. `ALT = "GC"` inserts
+#'   a C (`INS:C:1:0`) and `ALT = "GT"` inserts a T (`INS:T:1:1`). Tumors
+#'   PD13602a and PD8660a2 have the same two rows.
 #'
 #' These are different mutations, and each one is counted, in its own
 #' category. A variant is identified by `CHROM`, `POS`, `REF` and `ALT`.
@@ -173,28 +185,62 @@ empty_dbs_catalog <- function(type, ref_genome, region, sample_name) {
 #' transcript. A message lists the positions that have more than one
 #' distinct variant.
 #'
+#' The package cannot tell whether two indels at one position are two
+#' alleles in the tumor or one event that the variant caller reported in two
+#' ways. That would need the read support, which is not in `REF` and `ALT`.
+#' It counts what the caller reported. The two insertions at 7:122618109,
+#' reported in three tumors, show why this cannot be decided from the rows
+#' alone.
+#'
+#' @section Several ALT alleles on one row:
 #' The two variants can also be on one row, with the alleles separated by
-#' commas in `ALT` (`REF = "G"`, `ALT = "GC,GT"`). [split_vcf()] and
+#' commas in `ALT`, as in `REF = "G"`, `ALT = "GC,GT"` for the two
+#' insertions above. [split_vcf()] and
 #' [check_and_remove_discarded_variants()], which [annotate_id_vcf()] calls,
 #' split such a row into one row per allele, so both ways of writing the
 #' two variants give the same catalog.
 #'
-#' The package cannot tell whether two indels at one position are two
-#' alleles in the tumor or one event that the variant caller reported in two
-#' ways. That would need the read support, which is not in `REF` and `ALT`.
-#' It counts what the caller reported.
+#' A row with several alleles has one `REF` for all of them, long enough
+#' for its longest deletion. A shorter deletion or an insertion on the same
+#' row therefore ends with bases that it shares with `REF`. Written on one
+#' row, the two deletions at 3:53050172 above would be `REF = "TGA"`,
+#' `ALT = "TA,T"`, where `TGA` to `TA` is the deletion of the G. Each
+#' allele of a split row is rewritten as it would be on a row of its own,
+#' here as `REF = "TG"`, `ALT = "T"`, by removing the bases that `REF` and
+#' `ALT` share at the end and then at the start. See
+#' [expand_multi_allele_rows()].
 #'
-#' Two indels at one position are rare. In the 560 breast cancer genomes of
-#' Nik-Zainal et al. (2016) there were 558 such positions among 369,102
-#' annotated indels (0.15%). They were in 13 of the 560 tumors, and 262 of
-#' them were in one tumor. At 546 of the positions the two indels were an
-#' insertion and a deletion, at 8 they were two deletions, and at 4 they
-#' were two insertions. None of the positions had more than two indels.
+#' Whether a data set uses one row or two depends on the variant caller.
+#' The 560 breast cancer genomes and the consensus calls of the Pan-Cancer
+#' Analysis of Whole Genomes (PCAWG) Consortium (2020) use one row per
+#' allele and have no row with several alleles. In the whole genome
+#' sequences of metastatic tumors of the Hartwig Medical Foundation
+#' (Priestley et al. 2019) it is the other way round. In 300 of those
+#' tumors, 714 of 11,264,425 rows listed two or three alleles (564 rows of
+#' indels and 150 rows of substitutions), and none of the tumors had two
+#' indel rows at one position.
+#'
+#' @section How often two variants are at one position:
+#' Two indels at one position are rare. In the 560 breast cancer genomes
+#' there were 558 such positions among 369,102 annotated indels (0.15%).
+#' They were in 13 of the 560 tumors, and 262 of them were in one tumor. At
+#' 546 of the positions the two indels were an insertion and a deletion, at
+#' 8 they were two deletions, and at 4 they were two insertions. At 522 of
+#' the 546, the two were a 1 bp insertion and a 1 bp deletion of the same
+#' base in a run of 6 or more of that base, as in the first example. None
+#' of the positions had more than two indels.
+#'
+#' In the PCAWG consensus indel calls of 2,783 tumors there were 7,502 such
+#' positions among 3,965,248 annotated indels (0.19%), in 172 tumors. At
+#' 6,005 of them the two indels were an insertion and a deletion, at 1,082
+#' two insertions and at 394 two deletions. 21 positions had three indels.
 #'
 #' Substitutions are treated in the same way. [vcf_to_sbs_catalog()] and
 #' [vcf_to_dbs_catalog()] count two different substitutions at one position
 #' as two mutations, whether they were on two rows or on one row that
-#' [split_vcf()] split.
+#' [split_vcf()] split. They are much rarer than two indels at one
+#' position. See the section "Two substitutions at one position" in
+#' [vcf_to_sbs_catalog()].
 #'
 #' Before version 0.1.4 three things were different. Of two indels at one
 #' position with different `REF`, only the first row was counted. Two indels
@@ -205,6 +251,14 @@ empty_dbs_catalog <- function(type, ref_genome, region, sample_name) {
 #' @references Nik-Zainal S, et al. (2016). Landscape of somatic mutations
 #'   in 560 breast cancer whole-genome sequences. *Nature* 534, 47-54.
 #'   \doi{10.1038/nature17676}.
+#'
+#'   The ICGC/TCGA Pan-Cancer Analysis of Whole Genomes Consortium (2020).
+#'   Pan-cancer analysis of whole genomes. *Nature* 578, 82-93.
+#'   \doi{10.1038/s41586-020-1969-6}.
+#'
+#'   Priestley P, et al. (2019). Pan-cancer whole-genome analyses of
+#'   metastatic solid tumours. *Nature* 575, 210-216.
+#'   \doi{10.1038/s41586-019-1689-y}.
 #'
 #' @return A single-column numeric matrix with catalog attributes (see
 #'   [as_catalog()]).
@@ -272,6 +326,34 @@ vcf_to_id_catalog <- function(annotated_vcf,
 #' @param region One of `"genome"`, `"exome"`, `"transcript"`,
 #'   `"unknown"`.
 #' @param sample_name Column name for the single-sample catalog matrix.
+#'
+#' @section Two substitutions at one position:
+#' A tumor can have two different substitutions at one position, for
+#' example C to G on one allele and C to A on the other. A VCF writes them
+#' on two rows, or on one row with `ALT = "G,A"`, which [split_vcf()] splits
+#' into two rows. Either way both are counted, each in its own category. A
+#' variant is identified by `CHROM`, `POS`, `REF` and `ALT`, and only rows
+#' that agree on all four are counted once.
+#'
+#' This is rare. The consensus substitution calls of the Pan-Cancer
+#' Analysis of Whole Genomes (PCAWG) Consortium (2020) for 2,709 tumors
+#' have 45,179,461 substitutions and 10 positions with two different
+#' substitutions, all on two rows. An example is a chronic lymphocytic
+#' leukemia with two rows at one position in an immunoglobulin heavy chain
+#' gene, one row for C to G and one for C to A. Six of the ten positions
+#' are like this one: in a lymphoma or a chronic lymphocytic leukemia, and
+#' in the immunoglobulin heavy chain locus on chromosome 14 or the
+#' immunoglobulin lambda locus on chromosome 22, which B cells mutate at a
+#' high rate. In the Hartwig
+#' Medical Foundation whole genome sequences, which write several alleles
+#' on one row, 150 of 11,264,425 rows in 300 tumors listed two
+#' substitutions. The section "Two variants at one position" in
+#' [vcf_to_id_catalog()] has the corresponding numbers for indels, where
+#' this is more common.
+#'
+#' @references The ICGC/TCGA Pan-Cancer Analysis of Whole Genomes
+#'   Consortium (2020). Pan-cancer analysis of whole genomes. *Nature* 578,
+#'   82-93. \doi{10.1038/s41586-020-1969-6}.
 #'
 #' @return A single-column numeric matrix with catalog attributes (see
 #'   [as_catalog()]).

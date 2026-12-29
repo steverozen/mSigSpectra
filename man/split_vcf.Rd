@@ -37,8 +37,13 @@ A row that lists more than one \code{ALT} allele, separated by commas
 (\code{REF = "G"}, \code{ALT = "A,C"}), is first split into one row per allele, with
 a message, and each allele is then classified on its own. The result is
 the same as when the alleles are on separate rows. The other columns are
-copied to each new row unchanged. An allele of such a row that is not a
-nucleotide sequence, such as \code{*}, is discarded with a recorded reason.
+copied to each new row unchanged. Each allele of a split row is rewritten
+without the bases that it shares with \code{REF}, because the row has one
+\code{REF} for all its alleles: \code{REF = "GA"}, \code{ALT = "G,TA"} becomes the
+deletion \code{GA} to \code{G} and the single base substitution \code{G} to \code{T}, not a
+doublet substitution \code{GA} to \code{TA} (see \code{\link[=expand_multi_allele_rows]{expand_multi_allele_rows()}}). An
+allele of such a row that is not a nucleotide sequence, such as \code{*}, is
+discarded with a recorded reason.
 Before version 0.1.4 a row with several alleles was treated as an indel,
 because \code{REF} and \code{ALT} differ in length, and \code{\link[=annotate_id_vcf]{annotate_id_vcf()}} then
 discarded it.

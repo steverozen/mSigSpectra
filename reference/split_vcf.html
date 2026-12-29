@@ -77,12 +77,21 @@ Other (e.g. 3+bp substitutions): discarded with a recorded reason.
 <li><p><code>DBS</code>: <code>data.table</code> of DBS rows.</p></li>
 <li><p><code>ID</code>: <code>data.table</code> of indel rows.</p></li>
 <li><p><code>discarded</code>: <code>data.table</code> of rows that did not fit any of the above,
-with a <code>discarded.reason</code> column — <strong><code>NULL</code> when no rows were
+with a <code>discarded.reason</code> column. It is <strong><code>NULL</code> when no rows were
 discarded</strong>.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>This is <strong>caller-agnostic</strong>. In particular, mSigSpectra does <em>not</em>
+    <p>A row that lists more than one <code>ALT</code> allele, separated by commas
+(<code>REF = "G"</code>, <code>ALT = "A,C"</code>), is first split into one row per allele, with
+a message, and each allele is then classified on its own. The result is
+the same as when the alleles are on separate rows. The other columns are
+copied to each new row unchanged. An allele of such a row that is not a
+nucleotide sequence, such as <code>*</code>, is discarded with a recorded reason.
+Before version 0.1.4 a row with several alleles was treated as an indel,
+because <code>REF</code> and <code>ALT</code> differ in length, and <code><a href="annotate_id_vcf.html">annotate_id_vcf()</a></code> then
+discarded it.</p>
+<p>This is <strong>caller-agnostic</strong>. In particular, mSigSpectra does <em>not</em>
 merge adjacent SBSs into DBSs based on VAF similarity (which ICAMS did
 via <code>SplitOneVCF</code> for Strelka-style VCFs). Users who want that behavior
 should apply it as a post-processing step with their own VAF column.</p>

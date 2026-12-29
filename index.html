@@ -174,13 +174,15 @@
 <div class="section level3">
 <h3 id="id_2-multi-allelic-sites-alt--gt-style">2. Multi-allelic sites: <code>ALT = "G,T"</code> style<a class="anchor" aria-label="anchor" href="#id_2-multi-allelic-sites-alt--gt-style"></a>
 </h3>
-<p>Tri-allelic and tetra-allelic sites can be encoded as a single VCF row with multiple comma-separated alleles in <code>ALT</code> (<code>A → G,T</code>), or as multiple rows at the same <code>(CHROM, POS)</code>, or with the <code>bcftools norm -m -</code> “split” representation. mSigSpectra:</p>
+<p>A site with two or more alternative alleles can be written as one VCF row with comma-separated alleles in <code>ALT</code> (<code>A → G,T</code>), or as one row per allele at the same <code>(CHROM, POS)</code>, which is what <code>bcftools norm -m -</code> produces. The two forms describe the same calls, and mSigSpectra counts every allele in both, so they give the same catalogs:</p>
 <ul>
 <li>
-<strong>Multi-allelic-on-one-row</strong> rows (<code>ALT</code> contains <code>,</code>) — <code><a href="reference/read_vcf.html">read_vcf()</a></code> passes them through. <code><a href="reference/split_vcf.html">split_vcf()</a></code> will not classify them as SBS / DBS / ID since <code>nchar(ALT)</code> is 3+. They land silently in <code>split_vcf()$discarded</code>. <strong>If you want to include them, split each alternate allele into its own row first</strong> (e.g. with <code>bcftools norm -m -any</code>).</li>
+<strong>One row with several alleles.</strong> <code><a href="reference/split_vcf.html">split_vcf()</a></code> and <code><a href="reference/check_and_remove_discarded_variants.html">check_and_remove_discarded_variants()</a></code> split the row into one row per allele, with a message, and each allele is then classified on its own. The other columns are copied to each new row unchanged, so a per-allele field in <code>INFO</code> still lists all the alleles. An allele that is not a nucleotide sequence, such as <code>*</code>, is discarded with a recorded reason.</li>
 <li>
-<strong>Same-position multi-row</strong> rows are kept by <code><a href="reference/read_vcf.html">read_vcf()</a></code>. The optional <code><a href="reference/check_and_remove_discarded_variants.html">check_and_remove_discarded_variants()</a></code> will discard them with reason “Variant with same CHROM, POS, REF but different ALT” — call it explicitly if you want this behavior.</li>
+<strong>Several rows at one position</strong> are all kept and counted. A variant is identified by <code>CHROM</code>, <code>POS</code>, <code>REF</code> and <code>ALT</code>, and only rows that agree on all four are counted once.</li>
 </ul>
+<p>This applies to substitutions and to indels. Two indels at one position are rare but real: an insertion and a deletion in one repeat tract are both written at the base before the tract. See the section “Two variants at one position” in <code><a href="reference/vcf_to_id_catalog.html">?vcf_to_id_catalog</a></code>.</p>
+<p>Before version 0.1.4 a row with several alleles was discarded, two indel rows with the same <code>CHROM</code>, <code>POS</code> and <code>REF</code> were both discarded, and of two indel rows with the same <code>CHROM</code> and <code>POS</code> but different <code>REF</code> only the first was counted.</p>
 </div>
 <div class="section level3">
 <h3 id="id_3-complex-indels-and-equivalent-length-substitutions">3. “Complex” indels and equivalent-length substitutions<a class="anchor" aria-label="anchor" href="#id_3-complex-indels-and-equivalent-length-substitutions"></a>

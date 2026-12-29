@@ -6,8 +6,8 @@ Helper used by
 and
 [`annot_vcf_to_476_catalog`](https://steverozen.github.io/mSigSpectra/reference/annot_vcf_to_476_catalog.md)
 to perform shared preprocessing: rename `#CHROM` to `CHROM`, optionally
-filter to PASS variants, warn about positions with differing ALT
-alleles, and deduplicate by position.
+filter to PASS variants, remove repeated rows of one variant, and report
+positions that have more than one distinct variant.
 
 ## Usage
 
@@ -20,7 +20,10 @@ quick_check_vcf(annot_vcf, FILTER_PASS = FALSE, do_message = FALSE)
 - annot_vcf:
 
   A data frame with at least columns `CHROM` (or `#CHROM`), `POS`, and
-  `ALT`. If `FILTER_PASS` is `TRUE`, a `FILTER` column is also required.
+  `ALT`. `REF` is used to tell variants apart when it is present, as it
+  is in the output of
+  [`annotate_id_vcf`](https://steverozen.github.io/mSigSpectra/reference/annotate_id_vcf.md).
+  If `FILTER_PASS` is `TRUE`, a `FILTER` column is also required.
 
 - FILTER_PASS:
 
@@ -41,4 +44,19 @@ quick_check_vcf(annot_vcf, FILTER_PASS = FALSE, do_message = FALSE)
 
 ## Value
 
-A data frame deduplicated by position, with a `pos_id` column added.
+A data frame with one row per distinct variant, with a `pos_id` column
+(`CHROM` and `POS` joined by `"-"`) added.
+
+## Details
+
+A variant is identified by `CHROM`, `POS`, `REF` and `ALT`. Rows that
+agree on all four are one variant and are counted once.
+[`annotate_id_vcf`](https://steverozen.github.io/mSigSpectra/reference/annotate_id_vcf.md)
+produces such rows when a variant is in more than one transcript.
+
+Rows that share `CHROM` and `POS` but differ in `REF` or `ALT` are
+different variants, and all of them are kept. A message lists the
+positions. See the section "Two variants at one position" in
+[`vcf_to_id_catalog`](https://steverozen.github.io/mSigSpectra/reference/vcf_to_id_catalog.md).
+Before version 0.1.4 this function kept one row per `CHROM` and `POS`,
+so the second indel at a position was left out of the catalog.

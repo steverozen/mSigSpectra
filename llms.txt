@@ -123,25 +123,35 @@ calling
 
 ### 2. Multi-allelic sites: `ALT = "G,T"` style
 
-Tri-allelic and tetra-allelic sites can be encoded as a single VCF row
-with multiple comma-separated alleles in `ALT` (`A → G,T`), or as
-multiple rows at the same `(CHROM, POS)`, or with the
-`bcftools norm -m -` “split” representation. mSigSpectra:
+A site with two or more alternative alleles can be written as one VCF
+row with comma-separated alleles in `ALT` (`A → G,T`), or as one row per
+allele at the same `(CHROM, POS)`, which is what `bcftools norm -m -`
+produces. The two forms describe the same calls, and mSigSpectra counts
+every allele in both, so they give the same catalogs:
 
-- **Multi-allelic-on-one-row** rows (`ALT` contains `,`) —
-  [`read_vcf()`](https://steverozen.github.io/mSigSpectra/reference/read_vcf.md)
-  passes them through.
+- **One row with several alleles.**
   [`split_vcf()`](https://steverozen.github.io/mSigSpectra/reference/split_vcf.md)
-  will not classify them as SBS / DBS / ID since `nchar(ALT)` is 3+.
-  They land silently in `split_vcf()$discarded`. **If you want to
-  include them, split each alternate allele into its own row first**
-  (e.g. with `bcftools norm -m -any`).
-- **Same-position multi-row** rows are kept by
-  [`read_vcf()`](https://steverozen.github.io/mSigSpectra/reference/read_vcf.md).
-  The optional
+  and
   [`check_and_remove_discarded_variants()`](https://steverozen.github.io/mSigSpectra/reference/check_and_remove_discarded_variants.md)
-  will discard them with reason “Variant with same CHROM, POS, REF but
-  different ALT” — call it explicitly if you want this behavior.
+  split the row into one row per allele, with a message, and each allele
+  is then classified on its own. The other columns are copied to each
+  new row unchanged, so a per-allele field in `INFO` still lists all the
+  alleles. An allele that is not a nucleotide sequence, such as `*`, is
+  discarded with a recorded reason.
+- **Several rows at one position** are all kept and counted. A variant
+  is identified by `CHROM`, `POS`, `REF` and `ALT`, and only rows that
+  agree on all four are counted once.
+
+This applies to substitutions and to indels. Two indels at one position
+are rare but real: an insertion and a deletion in one repeat tract are
+both written at the base before the tract. See the section “Two variants
+at one position” in
+[`?vcf_to_id_catalog`](https://steverozen.github.io/mSigSpectra/reference/vcf_to_id_catalog.md).
+
+Before version 0.1.4 a row with several alleles was discarded, two indel
+rows with the same `CHROM`, `POS` and `REF` were both discarded, and of
+two indel rows with the same `CHROM` and `POS` but different `REF` only
+the first was counted.
 
 ### 3. “Complex” indels and equivalent-length substitutions
 

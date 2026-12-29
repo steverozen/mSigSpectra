@@ -22,8 +22,9 @@ annot_vcf_to_476_catalog(
 - annot_vcf:
 
   A data frame with at least columns `CHROM`, `POS`, `ALT`, `Koh_476`,
-  and `R` (repeat count). If `FILTER_PASS` is `TRUE`, a `FILTER` column
-  is also required.
+  and `R` (repeat count). `REF` is used to tell variants apart when it
+  is present. If `FILTER_PASS` is `TRUE`, a `FILTER` column is also
+  required.
 
 - sample_id:
 
@@ -69,7 +70,11 @@ The function:
 
 1.  Optionally filters to PASS variants.
 
-2.  Removes duplicate positions (warns if ALT alleles differ).
+2.  Counts each variant once. A variant is identified by `CHROM`, `POS`,
+    `REF` and `ALT`, so two different indels at one position are both
+    counted, and a message lists such positions. See the section "Two
+    variants at one position" in
+    [`vcf_to_id_catalog`](https://steverozen.github.io/mSigSpectra/reference/vcf_to_id_catalog.md).
 
 3.  Checks that every `Koh_476` class string is one of
     `catalog_row_order()$ID476`, and stops if not. Annotation produced

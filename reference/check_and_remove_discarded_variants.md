@@ -1,14 +1,21 @@
 # Check a VCF for common variant-level problems and remove the offenders
 
-Removes:
+First splits each row that lists more than one `ALT` allele, separated
+by commas, into one row per allele, so the output can have more rows
+than `vcf` (see the section "Two variants at one position" in
+[`vcf_to_id_catalog()`](https://steverozen.github.io/mSigSpectra/reference/vcf_to_id_catalog.md)).
+Then removes:
 
 - Rows with identical REF and ALT.
 
 - Stray `#CHROM` header repeats.
 
-- Duplicated (CHROM, POS, REF, ALT) rows (keeping one copy).
+- Duplicated (CHROM, POS, REF, ALT) rows (keeping one copy). Rows that
+  share `CHROM`, `POS` and `REF` but differ in `ALT` are different
+  variants and are kept.
 
-- Multiple-ALT rows (comma-separated ALT field).
+- `ALT` alleles of multi-allele rows that are not nucleotide sequences,
+  such as `*`.
 
 - Non-standard chromosome names (or those outside `chr_names_to_process`
   when supplied).

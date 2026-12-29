@@ -65,6 +65,7 @@ produce a single-column data frame of mutation counts in the
 <dl><dt id="arg-annot-vcf">annot_vcf<a class="anchor" aria-label="anchor" href="#arg-annot-vcf"></a></dt>
 <dd><p>A data frame with at least columns
 <code>CHROM</code>, <code>POS</code>, <code>ALT</code>, and <code>Koh_89</code>.
+<code>REF</code> is used to tell variants apart when it is present.
 If <code>FILTER_PASS</code> is <code>TRUE</code>, a <code>FILTER</code> column
 is also required.</p></dd>
 
@@ -112,7 +113,11 @@ cohort build can total the discards per sample rather than reading
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The function:</p><ol><li><p>Optionally filters to PASS variants.</p></li>
-<li><p>Removes duplicate positions (warns if ALT alleles differ).</p></li>
+<li><p>Counts each variant once. A variant is identified by
+<code>CHROM</code>, <code>POS</code>, <code>REF</code> and <code>ALT</code>, so two
+different indels at one position are both counted, and a message
+lists such positions. See the section "Two variants at one
+position" in <code><a href="vcf_to_id_catalog.html">vcf_to_id_catalog</a></code>.</p></li>
 <li><p>Tallies counts per Koh 89 category and returns a data frame
 with one row per category (using
 <code>catalog_row_order()$ID89</code>).</p></li>

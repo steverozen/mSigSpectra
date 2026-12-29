@@ -22,8 +22,8 @@ annot_vcf_to_83_catalog(
 - annot_vcf:
 
   A data frame with at least columns `CHROM`, `POS`, `ALT`, and
-  `COSMIC_83`. If `FILTER_PASS` is `TRUE`, a `FILTER` column is also
-  required.
+  `COSMIC_83`. `REF` is used to tell variants apart when it is present.
+  If `FILTER_PASS` is `TRUE`, a `FILTER` column is also required.
 
 - sample_id:
 
@@ -69,7 +69,11 @@ The function:
 
 1.  Optionally filters to PASS variants.
 
-2.  Removes duplicate positions (warns if ALT alleles differ).
+2.  Counts each variant once. A variant is identified by `CHROM`, `POS`,
+    `REF` and `ALT`, so two different indels at one position are both
+    counted, and a message lists such positions. See the section "Two
+    variants at one position" in
+    [`vcf_to_id_catalog`](https://steverozen.github.io/mSigSpectra/reference/vcf_to_id_catalog.md).
 
 3.  Tallies counts per COSMIC 83 category and returns a data frame with
     one row per category (using `catalog_row_order()$ID`).

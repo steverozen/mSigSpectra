@@ -38,10 +38,21 @@ A list with elements
 - `ID`: `data.table` of indel rows.
 
 - `discarded`: `data.table` of rows that did not fit any of the above,
-  with a `discarded.reason` column — **`NULL` when no rows were
+  with a `discarded.reason` column. It is **`NULL` when no rows were
   discarded**.
 
 ## Details
+
+A row that lists more than one `ALT` allele, separated by commas
+(`REF = "G"`, `ALT = "A,C"`), is first split into one row per allele,
+with a message, and each allele is then classified on its own. The
+result is the same as when the alleles are on separate rows. The other
+columns are copied to each new row unchanged. An allele of such a row
+that is not a nucleotide sequence, such as `*`, is discarded with a
+recorded reason. Before version 0.1.4 a row with several alleles was
+treated as an indel, because `REF` and `ALT` differ in length, and
+[`annotate_id_vcf()`](https://steverozen.github.io/mSigSpectra/reference/annotate_id_vcf.md)
+then discarded it.
 
 This is **caller-agnostic**. In particular, mSigSpectra does *not* merge
 adjacent SBSs into DBSs based on VAF similarity (which ICAMS did via

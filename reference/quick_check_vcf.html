@@ -3,13 +3,13 @@
 annot_vcf_to_89_catalog, and
 annot_vcf_to_476_catalog to perform shared
 preprocessing: rename #CHROM to CHROM, optionally
-filter to PASS variants, warn about positions with differing ALT
-alleles, and deduplicate by position."><meta property="og:description" content="Helper used by annot_vcf_to_83_catalog,
+filter to PASS variants, remove repeated rows of one variant, and report
+positions that have more than one distinct variant."><meta property="og:description" content="Helper used by annot_vcf_to_83_catalog,
 annot_vcf_to_89_catalog, and
 annot_vcf_to_476_catalog to perform shared
 preprocessing: rename #CHROM to CHROM, optionally
-filter to PASS variants, warn about positions with differing ALT
-alleles, and deduplicate by position."></head><body>
+filter to PASS variants, remove repeated rows of one variant, and report
+positions that have more than one distinct variant."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -49,8 +49,8 @@ alleles, and deduplicate by position."></head><body>
 <code><a href="annot_vcf_to_89_catalog.html">annot_vcf_to_89_catalog</a></code>, and
 <code><a href="annot_vcf_to_476_catalog.html">annot_vcf_to_476_catalog</a></code> to perform shared
 preprocessing: rename <code>#CHROM</code> to <code>CHROM</code>, optionally
-filter to PASS variants, warn about positions with differing ALT
-alleles, and deduplicate by position.</p>
+filter to PASS variants, remove repeated rows of one variant, and report
+positions that have more than one distinct variant.</p>
     </div>
 
     <div class="section level2">
@@ -65,6 +65,8 @@ alleles, and deduplicate by position.</p>
 <dl><dt id="arg-annot-vcf">annot_vcf<a class="anchor" aria-label="anchor" href="#arg-annot-vcf"></a></dt>
 <dd><p>A data frame with at least columns
 <code>CHROM</code> (or <code>#CHROM</code>), <code>POS</code>, and <code>ALT</code>.
+<code>REF</code> is used to tell variants apart when it is present, as it is
+in the output of <code><a href="annotate_id_vcf.html">annotate_id_vcf</a></code>.
 If <code>FILTER_PASS</code> is <code>TRUE</code>, a <code>FILTER</code> column
 is also required.</p></dd>
 
@@ -88,8 +90,22 @@ row counts at each processing step.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame deduplicated by position, with a <code>pos_id</code>
-column added.</p>
+    <p>A data frame with one row per distinct variant, with a
+<code>pos_id</code> column (<code>CHROM</code> and <code>POS</code> joined by
+<code>"-"</code>) added.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>A variant is identified by <code>CHROM</code>, <code>POS</code>, <code>REF</code> and
+<code>ALT</code>. Rows that agree on all four are one variant and are counted
+once. <code><a href="annotate_id_vcf.html">annotate_id_vcf</a></code> produces such rows when a variant is in
+more than one transcript.</p>
+<p>Rows that share <code>CHROM</code> and <code>POS</code> but differ in <code>REF</code> or
+<code>ALT</code> are different variants, and all of them are kept. A message
+lists the positions. See the section "Two variants at one position" in
+<code><a href="vcf_to_id_catalog.html">vcf_to_id_catalog</a></code>. Before version 0.1.4 this function kept
+one row per <code>CHROM</code> and <code>POS</code>, so the second indel at a position
+was left out of the catalog.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

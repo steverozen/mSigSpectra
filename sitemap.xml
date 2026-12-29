@@ -31,6 +31,7 @@
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/check_and_reorder_rownames.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/check_type_strings.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/collapse_catalog.html</loc></url>
+<url><loc>https://steverozen.github.io/mSigSpectra/reference/expand_multi_allele_rows.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/index.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/infer_abundance.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/infer_catalog_type.html</loc></url>
@@ -53,7 +54,7 @@
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/read_transcript_ranges.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/read_vcf.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/read_vcfs.html</loc></url>
-<url><loc>https://steverozen.github.io/mSigSpectra/reference/remove_rows_with_duplicated_chrom_and_pos.html</loc></url>
+<url><loc>https://steverozen.github.io/mSigSpectra/reference/remove_duplicated_variant_rows.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/remove_rows_with_pound_sign.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/revc_dbs144.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/revc_sbs96.html</loc></url>

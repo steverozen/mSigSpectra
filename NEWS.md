@@ -38,7 +38,12 @@
     `check_and_remove_discarded_variants()` now split it into one row per
     allele, with a message, so it gives the same catalog as the same alleles
     on separate rows. Previously the row was discarded. This applies to
-    substitutions as well as indels.
+    substitutions as well as indels. Each allele of a split row is rewritten
+    as it would be on a row of its own, without the bases it shares with
+    `REF`: the row `REF = "GCCCTCTC"`, `ALT = "GCTCTC,G"` becomes `GCC` to
+    `G` and `GCCCTCTC` to `G`. A row with several alleles has one `REF`, long
+    enough for its longest deletion, so a shorter deletion or an insertion on
+    the same row would otherwise not be a plain indel and would be rejected.
 
   Two indels at one position are rare. In the 560 breast cancer genomes of
   Nik-Zainal et al. (2016, <https://doi.org/10.1038/nature17676>) there are
@@ -55,6 +60,13 @@
   variant on the mitochondrial chromosome or on an unplaced contig such as
   `GL000220.1`. Such variants are discarded with a recorded reason, as was
   intended. The error was in `check_and_remove_discarded_variants()`.
+
+* `annotate_id_vcf()` gives an accurate reason when it rejects an indel
+  whose `REF` and `ALT` share the first base but both have more than one
+  base, such as `REF = "ACG"`, `ALT = "ATTTT"`: `"Complex indel: shorter
+  allele has more than one base"`. Previously the reason said that `REF` did
+  not match the reference genome, although it did. The same rows are
+  rejected as before.
 
 * `gen_89_type_string()` now returns `"Del(C):R(6,)"` rather than
   `"Del(C):R(6,9)"` for a single-base C deletion in a repeat of 6 or more.

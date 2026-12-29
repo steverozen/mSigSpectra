@@ -31,10 +31,12 @@ test_that("one row with two alleles equals two rows with one allele each", {
     REF = c("G", "GA", "AT"), ALT = c("A,C", "G,GAA", "GC,TA"),
     stringsAsFactors = FALSE
   )
+  # On a row of its own the insertion of A at 300 is G > GA, not GA > GAA:
+  # the row with two alleles has REF = "GA" only because of the deletion.
   two_rows <- data.frame(
     CHROM = rep("1", 6), POS = c(100L, 100L, 300L, 300L, 500L, 500L),
-    REF = c("G", "G", "GA", "GA", "AT", "AT"),
-    ALT = c("A", "C", "G", "GAA", "GC", "TA"),
+    REF = c("G", "G", "GA", "G", "AT", "AT"),
+    ALT = c("A", "C", "G", "GA", "GC", "TA"),
     stringsAsFactors = FALSE
   )
   a <- suppressMessages(split_vcf(one_row))
@@ -157,4 +159,117 @@ test_that("two substitutions on one row are both in the SBS catalog", {
   })
   expect_equal(sum(catalogs[[1]]), 2)
   expect_equal(catalogs[[1]], catalogs[[2]])
+})
+
+# A row with several alleles has one REF for all of them, long enough for the
+# longest deletion. A shorter deletion, an insertion or a substitution on the
+# same row therefore ends with bases that it shares with REF
+# (REF = "GCCCTCTC", ALT = "GCTCTC,G": the first allele deletes 2 bases, not
+# 6). After the split each allele must be written as it would be on a row of
+# its own, or the indel annotator rejects it. Found in Hartwig PURPLE VCFs
+# (Steve, 2026-12-29).
+
+test_that("a split allele loses the trailing bases it shares with REF", {
+  vcf <- data.frame(CHROM = "2", POS = 100000000L, REF = "GCCCTCTC",
+                    ALT = "GCTCTC,G", stringsAsFactors = FALSE)
+  out <- suppressMessages(expand_multi_allele_rows(vcf))$df
+  expect_equal(out$POS, c(100000000L, 100000000L))
+  expect_equal(out$REF, c("GCC", "GCCCTCTC"))
+  expect_equal(out$ALT, c("G", "G"))
+})
+
+test_that("a split insertion allele on a row with a deletion is trimmed", {
+  vcf <- data.frame(CHROM = "2", POS = 100000000L, REF = "GCCCTCTC",
+                    ALT = "GTCGGCCCTCTC,G", stringsAsFactors = FALSE)
+  out <- suppressMessages(expand_multi_allele_rows(vcf))$df
+  expect_equal(out$POS, c(100000000L, 100000000L))
+  expect_equal(out$REF, c("G", "GCCCTCTC"))
+  expect_equal(out$ALT, c("GTCGG", "G"))
+})
+
+test_that("a split substitution allele on a row with a deletion is an SBS", {
+  # Untrimmed, GA > TA would be classified as a doublet substitution.
+  vcf <- data.frame(CHROM = "1", POS = 100L, REF = "GA", ALT = "G,TA",
+                    stringsAsFactors = FALSE)
+  out <- suppressMessages(split_vcf(vcf))
+  expect_equal(nrow(out$DBS), 0L)
+  expect_equal(paste(out$ID$POS, out$ID$REF, out$ID$ALT), "100 GA G")
+  expect_equal(paste(out$SBS$POS, out$SBS$REF, out$SBS$ALT), "100 G T")
+})
+
+test_that("shared leading bases of a split allele are trimmed and POS moves", {
+  # ACG > ACT is G > T two bases to the right. GCCA > GCCTA is an insertion
+  # of T after the second C.
+  vcf <- data.frame(CHROM = c("1", "1"), POS = c(100L, 200L),
+                    REF = c("ACG", "GCCA"), ALT = c("A,ACT", "G,GCCTA"),
+                    stringsAsFactors = FALSE)
+  out <- suppressMessages(split_vcf(vcf))
+  expect_equal(paste(out$SBS$POS, out$SBS$REF, out$SBS$ALT), "102 G T")
+  expect_setequal(paste(out$ID$POS, out$ID$REF, out$ID$ALT),
+                  c("100 ACG A", "200 GCCA G", "202 C CT"))
+})
+
+test_that("trimming keeps one base in each allele and leaves real doublets", {
+  vcf <- data.frame(CHROM = c("1", "1", "1"), POS = c(100L, 200L, 300L),
+                    REF = c("AC", "G", "GAAAT"),
+                    ALT = c("GT,TT", "GA,GAA", "GAAT,G"),
+                    stringsAsFactors = FALSE)
+  out <- suppressMessages(expand_multi_allele_rows(vcf))$df
+  expect_equal(paste(out$POS, out$REF, out$ALT),
+               c("100 AC GT", "100 AC TT", "200 G GA", "200 G GAA",
+                 "300 GA G", "300 GAAAT G"))
+})
+
+test_that("a row with one allele is not trimmed", {
+  vcf <- data.frame(CHROM = "2", POS = 100000000L, REF = "GCCCTCTC",
+                    ALT = "GCTCTC", stringsAsFactors = FALSE)
+  out <- expand_multi_allele_rows(vcf)$df
+  expect_equal(paste(out$POS, out$REF, out$ALT), "100000000 GCCCTCTC GCTCTC")
+})
+
+test_that("a character POS is still a character POS after a shift", {
+  vcf <- data.frame(CHROM = "1", POS = "100000000", REF = "ACG",
+                    ALT = "A,ACT", stringsAsFactors = FALSE)
+  out <- suppressMessages(expand_multi_allele_rows(vcf))$df
+  expect_identical(out$POS, c("100000000", "100000002"))
+})
+
+test_that("a deletion and a shorter indel on one row equal two rows", {
+  skip_if("" == system.file(package = "BSgenome.Hsapiens.1000genomes.hs37d5"))
+  g <- normalize_genome_arg("GRCh37")
+  pos <- 100000000L
+  ref8 <- as.character(BSgenome::getSeq(g, "2", start = pos, end = pos + 7L))
+  b <- strsplit(ref8, "")[[1]]
+  mk <- function(pos, ref, alt) {
+    data.frame(CHROM = "2", POS = pos, REF = ref, ALT = alt, FILTER = "PASS",
+               stringsAsFactors = FALSE)
+  }
+  del2_padded <- paste0(b[1], paste(b[4:8], collapse = ""))
+  ins4_padded <- paste0(b[1], "TCGG", ref8 |> substr(2, 8))
+  pairs <- list(
+    list(one = mk(pos, ref8, paste0(del2_padded, ",", b[1])),
+         two = rbind(mk(pos, paste(b[1:3], collapse = ""), b[1]),
+                     mk(pos, ref8, b[1]))),
+    list(one = mk(pos, ref8, paste0(ins4_padded, ",", b[1])),
+         two = rbind(mk(pos, b[1], paste0(b[1], "TCGG")),
+                     mk(pos, ref8, b[1])))
+  )
+  for (p in pairs) {
+    res <- lapply(p, function(vcf) {
+      a <- suppressWarnings(suppressMessages(annotate_id_vcf(
+        vcf, ref_genome = "GRCh37", name_of_vcf = "t",
+        add_transcript_ranges = FALSE
+      )))
+      expect_null(a$discarded.variants)
+      expect_equal(nrow(a$annotated.vcf), 2L)
+      list(
+        labels = sort(a$annotated.vcf$Koh_476),
+        catalog = suppressMessages(vcf_to_id_catalog(a, type = "ID476",
+                                                     clip_le_9 = FALSE))
+      )
+    })
+    expect_equal(res$one$labels, res$two$labels)
+    expect_equal(sum(res$one$catalog), 2)
+    expect_equal(res$one$catalog, res$two$catalog)
+  }
 })

@@ -107,3 +107,37 @@ test_that("wrong DBS (shared base) rows are discarded", {
   expect_true("Wrong DBS variant"
               %in% out$discarded.variants$discarded.reason)
 })
+
+# In the Hartwig PURPLE VCFs about 0.3% of the indel rows are like
+# REF = "ACG", ALT = "ATTTT": the first base is shared, so the row is not a
+# "Complex indel" by the REF[1] != ALT[1] test, but it is not a plain
+# insertion or deletion either. Such rows were rejected with the reason "REF
+# alleles do not match the extracted sequence from ref.genome", although REF
+# did match the genome (Steve, 2026-12-29).
+test_that("an indel whose shorter allele has several bases gets its own reason", {
+  skip_if("" == system.file(package = "BSgenome.Hsapiens.1000genomes.hs37d5"))
+  g <- normalize_genome_arg("GRCh37")
+  pos <- 100000000L
+  ref3 <- as.character(BSgenome::getSeq(g, "2", start = pos, end = pos + 2L))
+  first <- substr(ref3, 1, 1)
+  wrong <- paste0(first, chartr("ACGT", "CATG", substr(ref3, 2, 3)))
+  vcf <- data.frame(
+    CHROM = "2", POS = pos,
+    REF = c(ref3, first, wrong),
+    ALT = c(paste0(first, "TTTT"), paste0(first, "T"), first),
+    FILTER = "PASS", stringsAsFactors = FALSE
+  )
+  a <- suppressWarnings(suppressMessages(annotate_id_vcf(
+    vcf, ref_genome = "GRCh37", name_of_vcf = "t",
+    add_transcript_ranges = FALSE
+  )))
+  # The plain insertion is annotated.
+  expect_equal(a$annotated.vcf$ALT, paste0(first, "T"))
+  d <- as.data.frame(a$discarded.variants)
+  # REF matches the genome, but REF and ALT both have more than one base.
+  expect_match(d$discarded.reason[d$REF == ref3],
+               "shorter allele has more than one base")
+  # A deletion whose REF is not what the genome has.
+  expect_match(d$discarded.reason[d$REF == wrong],
+               "do not match the extracted sequence")
+})

@@ -7,13 +7,15 @@
 expand_multi_allele_rows(vcf, name_of_vcf = NULL)
 }
 \arguments{
-\item{vcf}{A VCF as a data.frame / data.table with an \code{ALT} column.}
+\item{vcf}{A VCF as a data.frame / data.table with \code{REF} and \code{ALT}
+columns, and a \code{POS} column if an allele has to be moved.}
 
 \item{name_of_vcf}{Optional name, used in the message.}
 }
 \value{
 A list with element \code{df}, a \code{data.table} with one ALT allele per
-row, and, only when an allele was removed, element
+row, each allele of a split row written without the bases it shares
+with \code{REF}, and, only when an allele was removed, element
 \code{discarded.variants}, a \code{data.table} of the removed rows with an added
 character column \code{discarded.reason}.
 }
@@ -29,6 +31,23 @@ The new rows take the place of the row they came from, in the order in
 which the alleles were listed. The other columns are copied to each new
 row unchanged, so a per-allele field in \code{INFO} or in a sample column
 still lists all the alleles.
+
+A row with several alleles has one \code{REF} for all of them, long enough for
+its longest deletion. A shorter deletion, an insertion or a substitution
+on the same row therefore ends with bases that it shares with \code{REF}. For
+example, in \code{REF = "GCCCTCTC"}, \code{ALT = "GCTCTC,G"} the second allele
+deletes 7 bases and the first deletes only 2 (\code{GCC} to \code{G}). Each allele
+of a split row is therefore rewritten as it would be on a row of its own:
+the bases that \code{REF} and \code{ALT} share at the end are removed, then the
+bases that they share at the start, with \code{POS} moved right by the number
+of bases removed at the start. At least one base is kept in \code{REF} and in
+\code{ALT}, so an indel keeps the base before it. The row above becomes
+\code{GCC} to \code{G} and \code{GCCCTCTC} to \code{G}, both at the original \code{POS}. Without
+this, \code{\link[=annotate_id_vcf]{annotate_id_vcf()}} would reject the first allele, and
+\code{\link[=split_vcf]{split_vcf()}} would classify \code{REF = "GA"}, \code{ALT = "TA"} from the row
+\code{REF = "GA"}, \code{ALT = "G,TA"} as a doublet substitution although it is the
+single base substitution G to T. A row that lists one allele is not
+changed.
 
 An allele of a multi-allele row that is not a nucleotide sequence, such as
 \code{*} (a deletion that spans the position) or a symbolic allele such as

@@ -154,6 +154,24 @@ justify_id_vcf <-
       rm(dfx.to.remove)
     }
 
+    # A plain deletion is e.g. ACG > A and a plain insertion is e.g. A > ACC,
+    # so the shorter allele is the one shared base. A row such as ACG > ATTTT
+    # passes the first-base test above, but it is a deletion and an insertion
+    # at once, or an indel that is not written in its shortest form. Until
+    # 0.1.4 such a row was removed further down with the reason that its REF
+    # does not match the reference genome, although its REF did match.
+    shorter.allele.too.long <-
+      which(pmin(nchar(df3$REF), nchar(df3$ALT)) > 1)
+    if (length(shorter.allele.too.long) > 0) {
+      dfy.to.remove <- df3[shorter.allele.too.long, ]
+      df3 <- df3[-shorter.allele.too.long, ]
+      dfy.to.remove$discarded.reason <-
+        "Complex indel: shorter allele has more than one base"
+      discarded.variants <-
+        rbind(discarded.variants, dfy.to.remove, fill = TRUE)
+      rm(dfy.to.remove)
+    }
+
     # First, figure out how much sequence context is needed.
     var.width <- abs(nchar(df3$ALT) - nchar(df3$REF))
 

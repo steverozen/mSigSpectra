@@ -5,9 +5,9 @@
 * `annot_vcf_to_476_catalog()`, `annot_vcf_to_89_catalog()` and
   `annot_vcf_to_83_catalog()` no longer discard variants without saying so.
   Each tallied its class labels and then joined the tally against
-  `catalog_row_order()`.  This kept only the canonical row labels,
-  mutations counts that did not have one of the canonical row
-  labels was silently lost.
+  `catalog_row_order()`.  This kept only the canonical row labels, so
+  mutation counts that did not have one of the canonical row
+  labels were silently lost.
   The problem was concentrated in the
   multi-base repeat channels. The
   functions now stop, naming the offending mutation class labels, and distinguish two
@@ -17,7 +17,7 @@
   `change_89_type_ids_to_open_intervals()`; and strings that match no category
   under either convention, which cannot be categorized. An input holding both
   spellings of one class is reported separately, because converting it would
-  merge the counts of the two mutationl classes silently.
+  merge the counts of the two mutational classes silently.
 
 * `gen_89_type_string()` now returns `"Del(C):R(6,)"` rather than
   `"Del(C):R(6,9)"` for a single-base C deletion in a repeat of 6 or more.
@@ -52,7 +52,7 @@
   carry, so a current catalog can be lined up with stored or published
   numbers. Applied to `catalog_row_order()$ID476` the 476 version changes 23
   of the 476 names and reproduces the row names of
-  `liu_et_al_476_spectra.tsv` exactly. Relabelling is one to one, so no count
+  `liu_et_al_476_spectra.tsv` exactly. Relabeling is one to one, so no count
   is merged or lost. The open-interval spelling remains canonical: it is what
   `catalog_row_order()` holds and what the catalog builders require.
 
@@ -66,7 +66,7 @@
 
 * `FILTER_PASS = TRUE` warns when it keeps no rows at all, listing the
   `FILTER` values that are present and suggesting the caller check whether the
-  VCF uses that convention. SOme VCFs write `"."` for every
+  VCF uses that convention. Some VCFs write `"."` for every
   variant, so the setting returned an empty catalog for them. Its
   documentation now says that it tests for the literal `"PASS"`, which is
   stricter than `read_vcf()`, whose `filter = TRUE` also accepts `"."` and
@@ -78,7 +78,7 @@
   emits is a row of the matching row order. Nothing in the suite checked a
   catalog total before, which is why the silent drop went unnoticed.
 
-# mSigSpectra (development version)
+## New features and documentation
 
 * New function `build_one_file_rosetta()`, which writes an xlsx "Rosetta
   stone" for one indel VCF: each indel class in the ID476, ID89 and ID83

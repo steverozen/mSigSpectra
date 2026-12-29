@@ -152,6 +152,7 @@ test_that("the real pipeline emits only canonical class strings", {
     pattern = "\\.vcf$", full.names = TRUE
   )
   skip_if(length(vcf_files) == 0, "no packaged Reijns VCFs")
+  skip_if("" == system.file(package = "BSgenome.Hsapiens.UCSC.hg38"))
   v <- read_vcf(vcf_files[1])
   annotated <- suppressWarnings(suppressMessages(
     annotate_id_vcf(v, ref_genome = "GRCh38", name_of_vcf = "t",
@@ -181,6 +182,7 @@ test_that("the three classifications of one sample have equal totals", {
     pattern = "\\.vcf$", full.names = TRUE
   )
   skip_if(length(vcf_files) == 0, "no packaged Reijns VCFs")
+  skip_if("" == system.file(package = "BSgenome.Hsapiens.UCSC.hg38"))
   v <- read_vcf(vcf_files[1])
   annotated <- suppressWarnings(suppressMessages(
     annotate_id_vcf(v, ref_genome = "GRCh38", name_of_vcf = "t",

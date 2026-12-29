@@ -60,11 +60,11 @@ test_that("the closed-interval converters invert the open-interval ones", {
   expect_false("Del(C):R(6,9)" %in% ro$ID89)
 })
 
-test_that("a catalog can be relabelled to the pre-0.1.4 spelling", {
+test_that("a catalog can be relabeled to the pre-0.1.4 spelling", {
   ro <- catalog_row_order()
   counts <- stats::setNames(seq_along(ro$ID476), ro$ID476)
   names(counts) <- change_476_type_ids_to_closed_intervals(names(counts))
-  # Relabelling is one to one, so no count is merged or lost.
+  # Relabeling is one to one, so no count is merged or lost.
   expect_equal(length(unique(names(counts))), length(ro$ID476))
   expect_equal(sum(counts), sum(seq_along(ro$ID476)))
 })

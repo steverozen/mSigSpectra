@@ -1,87 +1,51 @@
-# Resubmission
+# Submission
 
-This is a resubmission of mSigSpectra (now 0.1.3) addressing the CRAN
-review of 0.1.2 (Leonore Hochhauser, 2026-09-15). Each point and its
-resolution:
+This is an update of mSigSpectra from 0.1.3, the version on CRAN, to 0.1.4.
+It is mainly a bug-fix release.
 
-* **Explain all acronyms in the Description.** VCF, SBS, DBS, ID
-  (indel), and PDF are now spelled out on first use, in both Title and
-  Description.
-* **Quote package / software names.** `'ICAMS'`, `'shiny'`, and
-  `'mSigPlot'` are single-quoted in the Description.
-* **License.** `License: GPL-3`. The `+ file LICENSE` component and the
-  `LICENSE` file have been removed.
-* **Missing `\value` tags** in `check_and_remove_discarded_variants.Rd`,
-  `is_catalog.Rd`, and `subset_catalog.Rd`. Added, describing the class
-  and meaning of each return value. `\value` was also added to every
-  internal helper's Rd file.
-* **`print()` in `R/quick_check_vcf.R`.** The multiple-ALT warning text
-  is now built with `sprintf()` / `paste()` and passed to `warning()`.
-  There are no remaining `print()` / `cat()` calls in the package code.
+* The indel catalog builders `annot_vcf_to_476_catalog()`,
+  `annot_vcf_to_89_catalog()` and `annot_vcf_to_83_catalog()` discarded,
+  without a warning, variants whose class label was not one of the canonical
+  row labels. They now stop with an error that names the labels.
+* A `browser()` call that was left in `gen_89_type_string()` is removed. That
+  branch now raises an error.
+* The compiled routine is registered with `R_forceSymbols(dll, TRUE)`, which
+  `R CMD check` in R-devel now asks for.
+* New exported functions `build_one_file_rosetta()`, `add_dna_region()`,
+  `change_476_type_ids_to_closed_intervals()` and
+  `change_89_type_ids_to_closed_intervals()`.
 
-mSigSpectra reads variant call files (VCFs) in a caller-agnostic way,
-annotates variants with flanking sequence context and transcriptional
-strand, and builds mutational-spectrum catalogs (SBS, DBS, indel) at
-several resolutions (SBS96/192/1536, DBS78/136/144, ID83/89/166/476)
-for GRCh37, GRCh38, and GRCm38.
+`NEWS.md` lists all the changes.
 
 ## R CMD check results
 
-0 ERRORs, 0 WARNINGs across all five environments in the
-r-lib/actions/check-r-package GitHub Actions matrix
-(macOS-latest release, Windows-latest release, Ubuntu-latest devel /
-release / oldrel-1; run
-https://github.com/steverozen/mSigSpectra/actions/runs/35125181543),
-and 0 ERRORs / 0 WARNINGs on a local `R CMD check --as-cran` run on
-the built tarball with the four CRAN incoming-feasibility env vars
-enabled (`_R_CHECK_CRAN_INCOMING_`,
-`_R_CHECK_CRAN_INCOMING_REMOTE_`,
+0 ERRORs, 0 WARNINGs and 1 NOTE in each of the five environments of the
+r-lib/actions/check-r-package GitHub Actions matrix (macOS-latest release,
+Windows-latest release, Ubuntu-latest devel / release / oldrel-1, run
+https://github.com/steverozen/mSigSpectra/actions/runs/52442988544), with
+the four CRAN incoming-feasibility environment variables set
+(`_R_CHECK_CRAN_INCOMING_`, `_R_CHECK_CRAN_INCOMING_REMOTE_`,
 `_R_CHECK_CRAN_INCOMING_CHECK_FILE_URIS_`,
 `_R_CHECK_CRAN_INCOMING_USE_ASPELL_`).
 
+0 ERRORs, 0 WARNINGs and 0 NOTEs on local `R CMD check --as-cran` runs on
+Linux under R 4.6.0 and under R-devel (2026-04-23 r89955), with the same
+four variables set and aspell installed.
+
 ## Notes seen on CI
 
-Each of the five CI jobs reported a single NOTE from the CRAN
-incoming-feasibility check:
+Each of the five CI jobs reported the same single NOTE:
 
 ```
 * checking CRAN incoming feasibility ... NOTE
 Maintainer: 'Steve Rozen <steverozen@pm.me>'
-New submission
 No suitable spell-checker program found
 ```
 
-The "New submission" line is expected, this is the first CRAN
-submission of mSigSpectra. The "No suitable spell-checker program
-found" line is emitted because the GH Actions runners do not have
-aspell installed; it is not a defect of the package.
-
-## Notes seen on local `R CMD check --as-cran`
-
-The local check (with aspell installed) additionally reports:
-
-```
-Possibly misspelled words in DESCRIPTION:
-  DBS (31:54, 33:22, 33:29, 33:37)
-  Rozen (37:58)
-  SBS (31:20, 32:67, 33:5, 33:13)
-  VCF (28:41)
-  al (37:67)
-  et (37:64)
-  indels (32:31)
-  transcriptional (29:59)
-```
-
-All of these are intentional. `VCF`, `SBS`, `DBS`, and `indels` are
-now defined on first use in the Description and then used as
-abbreviations. `transcriptional` is a standard term. `Rozen` is the
-maintainer's surname and `et al` is part of the citation.
-
-Two further local NOTEs are artifacts of the local machine, not the
-package: "Compilation used the following non-portable flag(s):
-'-march=native'" comes from the local `~/.R/Makevars`, and "no command
-'tidy' found" reflects a missing HTML Tidy binary.
+The GitHub Actions runners do not have aspell installed, so this NOTE comes
+from the runners and not from the package. The local checks, which do have
+aspell, reported neither this NOTE nor a spelling NOTE.
 
 ## Reverse dependencies
 
-There are no reverse dependencies on CRAN (this is a new package).
+mSigSpectra does not have reverse dependencies on CRAN.

@@ -266,10 +266,11 @@ canonicalized.  `check_and_remove_discarded_variants()` removes them;
 `vcf_to_catalog()` ultimately drops them when the pentanucleotide
 context contains `N` and warns.
 
-An indel of one undetermined base, such as `REF = "A"`, `ALT = "AN"`, is
-annotated, with the class `Cannot categorize indel of N` in all three indel
-schemes. `vcf_to_id_catalog()` leaves it out of the spectrum and says so in a
-message.
+An indel whose inserted or deleted bases include an undetermined base,
+such as `REF = "A"`, `ALT = "AN"` or `ALT = "ANN"`, is not annotated.
+`annotate_id_vcf()` returns it in `discarded.variants` with the reason
+"Inserted or deleted sequence has a base other than A, C, G or T",
+because its repeat count and its microhomology cannot be determined.
 
 ### 6. FILTER conventions vary by caller
 

@@ -124,12 +124,17 @@
   `"Sequence context extends beyond the end of the chromosome"`, and the
   other indels are annotated.
 
-* `vcf_to_id_catalog(type = "ID83")` no longer stops with an error for a VCF
-  that has a single-base indel of an undetermined base, such as `REF = "A"`,
-  `ALT = "AN"`. The 83-type classifier labeled it `"INS:N:1:0"`, which is not
-  a row of the spectrum. It now returns `"Cannot categorize indel of N"`, as the
-  89-type and 476-type classifiers do, and the variant is excluded from the
-  spectrum with a message.
+* An indel whose inserted or deleted bases include a base other than A, C,
+  G or T, such as `REF = "A"`, `ALT = "AN"` or `ALT = "ANN"`, is now
+  discarded by `annotate_id_vcf()` with the reason `"Inserted or deleted sequence has a base other than A, C, G or T"`.
+  Its repeat count and its microhomology cannot be determined. Before, a
+  single-base indel of this kind stopped `vcf_to_id_catalog(type = "ID83")`
+  with an error, because the 83-type classifier labeled it `"INS:N:1:0"`,
+  which is not a row of the spectrum. A longer one, such as the insertion
+  of `NN`, was counted as an ordinary insertion. Both are rare: the PCAWG
+  consensus indel calls of 2,783 tumors have 6 of them. The 83-type
+  classifier itself now returns `"Cannot categorize indel of N"` for a
+  single undetermined base, as the 89-type and 476-type classifiers do.
 
 * `utils` is declared in `Imports`. The namespace already imported `head()`
   and `write.csv()` from it.

@@ -276,12 +276,14 @@ test_that("all three builders set the attributes", {
 })
 
 test_that("a single-base indel of N is uncategorized in all three schemes", {
-  # PCAWG SP125705 has three rows with ALT = "AN" or "TN", an inserted base
-  # that the caller could not determine. The 89-type and 476-type classifiers
-  # returned the sentinel "Cannot categorize indel of N", but the 83-type
-  # classifier returned "INS:N:1:0", which is not a spectrum row, so
-  # vcf_to_id_catalog(type = "ID83") stopped with an error for that tumor
-  # (found 2026-12-29).
+  # One tumor of the PCAWG consensus calls has three rows with ALT = "AN" or
+  # "TN", an inserted base that the caller could not determine. The 89-type
+  # and 476-type classifiers returned the sentinel "Cannot categorize indel
+  # of N", but the 83-type classifier returned "INS:N:1:0", which is not a
+  # spectrum row, so vcf_to_id_catalog(type = "ID83") stopped with an error
+  # for that tumor (found 2026-12-29). annotate_id_vcf() now discards such a
+  # row before it is classified (see the next test), so this tests the
+  # classifier on its own.
   for (ins_or_del in c("i", "d")) {
     type83 <- gen_83_type_string(list(
       ins_or_del = ins_or_del, ins_or_del_seq = "N",
@@ -298,29 +300,39 @@ test_that("a single-base indel of N is uncategorized in all three schemes", {
   )
 })
 
-test_that("a VCF with an inserted N still gives all three ID spectra", {
+test_that("an indel with an undetermined inserted base is discarded", {
   skip_if("" == system.file(package = "BSgenome.Hsapiens.1000genomes.hs37d5"))
-  # Row 1 is the PCAWG SP125705 row. Row 2 is an insertion of C after
-  # 7:122618109 from the 560 breast cancer genomes.
+  # Rows 1 and 2 are made up: an insertion of N and an insertion of NN at
+  # two positions of the examples in ?vcf_to_id_catalog. Row 3 is the
+  # insertion of C after 7:122618109 from the 560 breast cancer genomes.
+  # Row 4 is the same insertion written in lower case, which this check
+  # leaves alone.
+  reason <- "Inserted or deleted sequence has a base other than A, C, G or T"
   vcf <- data.frame(
-    CHROM = c("1", "7"), POS = c(231168084L, 122618109L),
-    REF = c("A", "G"), ALT = c("AN", "GC"), FILTER = "PASS",
-    stringsAsFactors = FALSE
+    CHROM = c("1", "3", "7", "7"),
+    POS = c(63691439L, 53050172L, 122618109L, 122618109L),
+    REF = c("G", "T", "G", "G"), ALT = c("GN", "TNN", "GC", "Gt"),
+    FILTER = "PASS", stringsAsFactors = FALSE
   )
-  a <- suppressWarnings(suppressMessages(annotate_id_vcf(
-    vcf, ref_genome = "GRCh37", name_of_vcf = "t",
-    add_transcript_ranges = FALSE
-  )))
-  df <- as.data.frame(a$annotated.vcf)
-  expect_equal(nrow(df), 2L)
-  for (col in c("COSMIC_83", "Koh_89", "Koh_476")) {
-    expect_equal(sum(is_uncategorized_type(df[[col]])), 1L)
-  }
-  for (type in c("ID83", "ID89", "ID476")) {
-    expect_message(
-      ct <- vcf_to_id_catalog(a, type = type, clip_le_9 = TRUE),
-      "excluding 1 uncategorized variant"
-    )
-    expect_equal(sum(ct), 1)
+  for (input in list(vcf, data.table::as.data.table(vcf))) {
+    a <- suppressWarnings(suppressMessages(annotate_id_vcf(
+      input, ref_genome = "GRCh37", name_of_vcf = "t",
+      add_transcript_ranges = FALSE
+    )))
+    df <- as.data.frame(a$annotated.vcf)
+    expect_equal(sort(df$ALT), c("GC", "Gt"))
+    dv <- as.data.frame(a$discarded.variants)
+    expect_equal(sort(dv$ALT), c("GN", "TNN"))
+    expect_true(all(dv$discarded.reason == reason))
+    # The three schemes count the same variants, and none of them meets
+    # an undetermined base.
+    for (col in c("COSMIC_83", "Koh_89", "Koh_476")) {
+      expect_false(any(grepl("of N", df[[col]], fixed = TRUE)))
+    }
+    one <- a$annotated.vcf[a$annotated.vcf$ALT == "GC", ]
+    for (type in c("ID83", "ID89", "ID476")) {
+      ct <- suppressMessages(vcf_to_id_catalog(one, type = type))
+      expect_equal(sum(ct), 1)
+    }
   }
 })

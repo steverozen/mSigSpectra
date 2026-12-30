@@ -32,7 +32,9 @@ It is mainly a bug-fix release.
   `data.table` first, so a `data.frame`, a `data.table` and a tibble give
   the same results.
 * `vcf_to_id_catalog(type = "ID83")` no longer stops with an error for an
-  indel of the undetermined base `N`.
+  indel of the undetermined base `N`. `annotate_id_vcf()` now discards an
+  indel whose inserted or deleted bases include such a base, with a
+  recorded reason.
 * A `browser()` call that was left in the internal function
   `gen_89_type_string()` is removed. It was in a branch that the exported
   functions do not reach. That branch now raises an error.

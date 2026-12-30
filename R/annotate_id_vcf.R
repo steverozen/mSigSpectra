@@ -71,6 +71,10 @@
 #'   bases at least, does not fit.
 #' * `Variant has ambiguous REF base`: the first base of `REF` is not A, C,
 #'   G or T, for example N.
+#' * `Inserted or deleted sequence has a base other than A, C, G or T`: an
+#'   inserted or deleted base is undetermined, as in `REF = "A"`,
+#'   `ALT = "AN"` or `ALT = "ANN"`. The repeat count and the microhomology
+#'   of such an indel cannot be determined.
 #' * `ID variant with same number of bases for REF and ALT alleles`: a
 #'   substitution in an indel VCF.
 #' * `ALT allele of a multi-allele row is not a nucleotide sequence`: an

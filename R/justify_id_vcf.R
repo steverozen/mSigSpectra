@@ -179,6 +179,26 @@ justify_id_vcf <-
       rm(dfy.to.remove)
     }
 
+    # Each row is now a plain indel, so the inserted or deleted sequence is
+    # the longer allele without its first base. When that sequence has a base
+    # other than A, C, G or T, such as the N of A > ANN, its repeat count and
+    # its microhomology cannot be determined, so the indel is rejected (since
+    # 0.1.4). Lower case a, c, g and t are not rejected here.
+    longer.allele <-
+      ifelse(nchar(df3$REF) >= nchar(df3$ALT), df3$REF, df3$ALT)
+    not.acgt <-
+      which(grepl("[^ACGT]", toupper(substring(longer.allele, 2))))
+    if (length(not.acgt) > 0) {
+      dfn.to.remove <- df3[not.acgt, ]
+      df3 <- df3[-not.acgt, ]
+      dfn.to.remove$discarded.reason <-
+        "Inserted or deleted sequence has a base other than A, C, G or T"
+      discarded.variants <-
+        rbind(discarded.variants, dfn.to.remove, fill = TRUE)
+      rm(dfn.to.remove)
+    }
+    rm(longer.allele, not.acgt)
+
     # First, figure out how much sequence context is needed.
     var.width <- abs(nchar(df3$ALT) - nchar(df3$REF))
 

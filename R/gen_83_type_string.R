@@ -15,7 +15,9 @@ gen_83_type_string = function(arglist) {
     # "N" of ALT = "AN", has no row in the 83-type spectrum. Return the same
     # sentinel as gen_89_type_string() and gen_476_type_string(), so that the
     # functions that build spectra exclude the variant and count it, as they
-    # do for the other two schemes.
+    # do for the other two schemes. annotate_id_vcf() discards such an indel
+    # before it is classified (since 0.1.4), so this is reached only when the
+    # classifier is called in another way.
     if (!arglist$ins_or_del_seq %in% c("A", "C", "G", "T")) {
       return(paste0("Cannot categorize indel of ", arglist$ins_or_del_seq))
     }

@@ -140,6 +140,10 @@ sequence context it needs, 20 times its length on each side and 21
 bases at least, does not fit.
 \item \verb{Variant has ambiguous REF base}: the first base of \code{REF} is not A, C,
 G or T, for example N.
+\item \verb{Inserted or deleted sequence has a base other than A, C, G or T}: an
+inserted or deleted base is undetermined, as in \code{REF = "A"},
+\code{ALT = "AN"} or \code{ALT = "ANN"}. The repeat count and the microhomology
+of such an indel cannot be determined.
 \item \verb{ID variant with same number of bases for REF and ALT alleles}: a
 substitution in an indel VCF.
 \item \verb{ALT allele of a multi-allele row is not a nucleotide sequence}: an

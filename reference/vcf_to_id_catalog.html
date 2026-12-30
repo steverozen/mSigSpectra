@@ -110,6 +110,19 @@ the VCF beforehand.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A single-column numeric matrix with spectrum attributes (see
 <code><a href="as_catalog.html">as_catalog()</a></code>).</p>
+<p>Two more attributes record what the spectrum left out:
+<code>n_uncategorized</code>, the number of variants that were left out because
+the classifier could not classify them, and <code>uncategorized_types</code>, the
+distinct labels of those variants, such as <code>"Context_too_short"</code> or
+<code>"Cannot categorize indel followed by  N"</code>. Both are set on every
+return value (<code>0L</code> and <code>character(0)</code> when nothing was left out), so
+the left-out variants can be totaled per sample without reading the
+messages. They are the attributes that <code><a href="annot_vcf_to_83_catalog.html">annot_vcf_to_83_catalog()</a></code>,
+<code><a href="annot_vcf_to_89_catalog.html">annot_vcf_to_89_catalog()</a></code> and <code><a href="annot_vcf_to_476_catalog.html">annot_vcf_to_476_catalog()</a></code> set.
+Variants removed by <code>FILTER_PASS</code> or by <code>clip_le_9</code> are not in this
+number. <code><a href="cbind_catalogs.html">cbind_catalogs()</a></code>, <code><a href="subset_catalog.html">subset_catalog()</a></code> and
+<code><a href="transform_catalog.html">transform_catalog()</a></code> do not carry the two attributes over, so read
+them before combining spectra.</p>
     </div>
     <div class="section level2">
     <h2 id="two-variants-at-one-position">Two variants at one position<a class="anchor" aria-label="anchor" href="#two-variants-at-one-position"></a></h2>

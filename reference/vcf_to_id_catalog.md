@@ -69,6 +69,27 @@ vcf_to_id_catalog(
 A single-column numeric matrix with spectrum attributes (see
 [`as_catalog()`](https://steverozen.github.io/mSigSpectra/reference/as_catalog.md)).
 
+Two more attributes record what the spectrum left out:
+`n_uncategorized`, the number of variants that were left out because the
+classifier could not classify them, and `uncategorized_types`, the
+distinct labels of those variants, such as `"Context_too_short"` or
+`"Cannot categorize indel followed by N"`. Both are set on every return
+value (`0L` and `character(0)` when nothing was left out), so the
+left-out variants can be totaled per sample without reading the
+messages. They are the attributes that
+[`annot_vcf_to_83_catalog()`](https://steverozen.github.io/mSigSpectra/reference/annot_vcf_to_83_catalog.md),
+[`annot_vcf_to_89_catalog()`](https://steverozen.github.io/mSigSpectra/reference/annot_vcf_to_89_catalog.md)
+and
+[`annot_vcf_to_476_catalog()`](https://steverozen.github.io/mSigSpectra/reference/annot_vcf_to_476_catalog.md)
+set. Variants removed by `FILTER_PASS` or by `clip_le_9` are not in this
+number.
+[`cbind_catalogs()`](https://steverozen.github.io/mSigSpectra/reference/cbind_catalogs.md),
+[`subset_catalog()`](https://steverozen.github.io/mSigSpectra/reference/subset_catalog.md)
+and
+[`transform_catalog()`](https://steverozen.github.io/mSigSpectra/reference/transform_catalog.md)
+do not carry the two attributes over, so read them before combining
+spectra.
+
 ## Two variants at one position
 
 A VCF writes an indel in a repeat at the base to the left of the repeat.

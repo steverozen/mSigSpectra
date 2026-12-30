@@ -49,6 +49,20 @@ the VCF beforehand.}
 \value{
 A single-column numeric matrix with spectrum attributes (see
 \code{\link[=as_catalog]{as_catalog()}}).
+
+Two more attributes record what the spectrum left out:
+\code{n_uncategorized}, the number of variants that were left out because
+the classifier could not classify them, and \code{uncategorized_types}, the
+distinct labels of those variants, such as \code{"Context_too_short"} or
+\code{"Cannot categorize indel followed by  N"}. Both are set on every
+return value (\code{0L} and \code{character(0)} when nothing was left out), so
+the left-out variants can be totaled per sample without reading the
+messages. They are the attributes that \code{\link[=annot_vcf_to_83_catalog]{annot_vcf_to_83_catalog()}},
+\code{\link[=annot_vcf_to_89_catalog]{annot_vcf_to_89_catalog()}} and \code{\link[=annot_vcf_to_476_catalog]{annot_vcf_to_476_catalog()}} set.
+Variants removed by \code{FILTER_PASS} or by \code{clip_le_9} are not in this
+number. \code{\link[=cbind_catalogs]{cbind_catalogs()}}, \code{\link[=subset_catalog]{subset_catalog()}} and
+\code{\link[=transform_catalog]{transform_catalog()}} do not carry the two attributes over, so read
+them before combining spectra.
 }
 \description{
 Turns an indel-annotated VCF (with \code{COSMIC_83} / \code{Koh_89} / \code{Koh_476}

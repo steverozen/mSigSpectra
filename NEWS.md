@@ -176,7 +176,7 @@
 ## Backward compatibility
 
 * `annotate_id_vcf()`, `annotate_sbs_or_dbs_vcf()` and `justify_id_vcf()`
-  now decide which rows to annotate by comparing the chromosome of each row
+  now decide which VCF rows to annotate by comparing the chromosome of each row
   with the reference genome and with the transcript table. Until now they
   removed rows by a list of name patterns (`GL`, `KI`, `random`, `M`, `JH`,
   `fix`, `alt`, `Hs`). Two new arguments control the two tests:
@@ -191,7 +191,7 @@
     with an error.
 
   For `"GRCh37"`, `"GRCh38"` and `"GRCm38"` the transcript tables of the
-  package have the autosomes, X and Y, and the same rows are annotated as
+  package have the autosomes, X and Y, and the same VCF rows are annotated as
   before. This was checked on the chromosome names of 8,858 VCFs of eight
   data sets. Three things do change:
 
@@ -203,7 +203,7 @@
     and without `trans_ranges`, only the first test is made. Variants on
     every sequence of the genome are annotated, the mitochondrial
     chromosome included, and a message says so. The name patterns removed
-    some of those rows and missed others. For
+    some of those VCF rows and missed others. For
     `BSgenome.Hsapiens.UCSC.hg19` they left 48 sequences that are not an
     autosome, X or Y.
   * `M` and `MT`, with or without `chr`, are both read as the mitochondrial
@@ -213,8 +213,9 @@
   genome, is unchanged and still uses the name patterns, now with
   `NC_007605` and `hs37d5` added.
 
-* Every exported function that takes a VCF as a table now converts it to a
-  `data.table` first. A `data.frame`, a `data.table` and a tibble therefore
+* Every exported function that takes a VCF as a `data.frame`, a
+  `data.table` or a tibble now converts it to a `data.table` first. A
+  `data.table` is copied. The three classes therefore
   give the same results, every VCF table that is returned is a
   `data.table`, and the table of the caller is not changed. Four return
   values changed class. `add_seq_context()` returned a table of the class
@@ -229,15 +230,23 @@
   `change_89_type_ids_to_open_intervals()`. They rewrite the canonical
   open-ended repeat bins, such as `"Del(C):R(6,)"` and `"Del2:U1:R(5,)"`, in
   the bounded spelling. Applied to `catalog_row_order()$ID476` the 476
-  version changes 23 of the 476 names and reproduces the row names of
+  version changes 23 of the 476 names and reproduces the row names (mutation class labels) of
   `liu_et_al_476_spectra.tsv`, a set of spectra built before 0.1.4, exactly.
   The 89 version changes 23 of the 89 names. Its result is not the set of
-  row names of a spectrum built before 0.1.4, in which only
+  mutation class labels of a spectrum built before 0.1.4, in which only
   `"Del(C):R(6,9)"` was bounded. To compare with such a spectrum, convert
   its row names with `change_89_type_ids_to_open_intervals()`. Relabeling is
   one to one, so the counts are not merged or lost. The open-interval
   spelling remains canonical: it is what `catalog_row_order()` holds and
   what the functions that build spectra require.
+
+* `vcf_to_id_catalog()` now returns the attributes `n_uncategorized` and
+  `uncategorized_types`, which `annot_vcf_to_83_catalog()`,
+  `annot_vcf_to_89_catalog()` and `annot_vcf_to_476_catalog()` already set.
+  They give the number of variants that were left out of the spectrum
+  because the classifier could not classify them, and their labels. Until
+  now `vcf_to_id_catalog()` dropped the two attributes, and the message was
+  the only sign of such variants.
 
 * The help for `clip_le_9` now says that the row names are the same for
   both values. With `clip_le_9 = TRUE` a row with an open-ended repeat
@@ -269,9 +278,14 @@
 
 * New tests in `test_catalog_no_silent_drop.R` assert that the total of a spectrum
   equals the number of variants it was given, that the three classifications
-  of one sample have equal totals, and that every mutation class label the annotator
+  of a packaged sample have equal totals, and that every mutation class label the annotator
   emits is a row of the matching row order. The suite did not check the total of a
-  spectrum before, which is why the silent drop went unnoticed.
+  spectrum before, which is why the silent drop went unnoticed. The three
+  totals of a sample can still differ by a rare kind of indel: one in a
+  repeat run that has an undetermined base (`N`) of the reference genome
+  right before or after it is counted in the ID83 spectrum and left out of
+  the ID89 and ID476 spectra (see the section "When the three schemes count
+  different indels" in `?vcf_to_id_catalog`).
 
 * The compiled routine is registered with `R_forceSymbols()`, which
   `R CMD check` in R-devel now asks for. `.Call()` reaches it only through

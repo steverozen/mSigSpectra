@@ -174,9 +174,12 @@ test_that("the real pipeline emits only canonical class strings", {
 })
 
 test_that("the three classifications of one sample have equal totals", {
-  # They partition the same variants, so their totals must agree. They did
-  # not before 2026-12-28: on PCAWG breast SP124207 the 476, 89 and 83
-  # spectra gave 832, 836 and 848.
+  # They partition the same variants, so their totals agree for this VCF.
+  # They did not before 2026-12-28: on PCAWG breast SP124207 the 476, 89
+  # and 83 spectra gave 832, 836 and 848. The one exception that remains
+  # is an indel in a repeat run with an N of the reference genome right
+  # before or after it, which only the 83 scheme classifies (see
+  # ?vcf_to_id_catalog). This VCF has no such indel.
   vcf_files <- list.files(
     system.file("reijns_cell_data", package = "mSigSpectra"),
     pattern = "\\.vcf$", full.names = TRUE
@@ -272,6 +275,73 @@ test_that("all three builders set the attributes", {
     )
     expect_equal(attr(cat_out, "n_uncategorized"), 1L)
     expect_equal(sum(cat_out[[1]]), length(rows))
+  }
+})
+
+test_that("vcf_to_id_catalog() passes the two attributes on", {
+  for (spec in list(
+    list(type = "ID476", col = "Koh_476",   ro = "ID476"),
+    list(type = "ID89",  col = "Koh_89",    ro = "ID89"),
+    list(type = "ID83",  col = "COSMIC_83", ro = "ID")
+  )) {
+    rows <- utils::head(catalog_row_order()[[spec$ro]], 4)
+    df <- make_annot_df(c(rows, "Context_too_short", "Context_too_short"),
+                        spec$col)
+    cat_out <- suppressMessages(
+      vcf_to_id_catalog(df, type = spec$type, FILTER_PASS = FALSE)
+    )
+    expect_true(is_catalog(cat_out))
+    expect_equal(sum(cat_out), length(rows))
+    expect_equal(attr(cat_out, "n_uncategorized"), 2L)
+    expect_equal(attr(cat_out, "uncategorized_types"), "Context_too_short")
+
+    # Every variant is classified.
+    all_in <- vcf_to_id_catalog(make_annot_df(rows, spec$col),
+                                type = spec$type, FILTER_PASS = FALSE)
+    expect_equal(attr(all_in, "n_uncategorized"), 0L)
+    expect_equal(attr(all_in, "uncategorized_types"), character(0))
+
+    # A VCF without rows.
+    empty <- vcf_to_id_catalog(df[0, ], type = spec$type)
+    expect_equal(sum(empty), 0)
+    expect_equal(attr(empty, "n_uncategorized"), 0L)
+    expect_equal(attr(empty, "uncategorized_types"), character(0))
+  }
+})
+
+test_that("an indel next to an assembly gap is counted by ID83 only", {
+  skip_if("" == system.file(package = "BSgenome.Hsapiens.1000genomes.hs37d5"))
+  # In hs37d5 an assembly gap of chromosome 1 starts at 177418. The base
+  # before it is a single C, with a T before that. The ID89 and ID476
+  # classes of a single-base indel need the base after the repeat run,
+  # which is N here, so only the ID83 scheme classifies the deletion of
+  # that C. The second row is an ordinary deletion.
+  g <- normalize_genome_arg("GRCh37")
+  expect_equal(as.character(BSgenome::getSeq(g, "1", 177416, 177418)), "TCN")
+  ref2 <- as.character(BSgenome::getSeq(g, "1", 7578400, 7578401))
+  vcf <- data.frame(
+    CHROM = "1", POS = c(177416L, 7578400L),
+    REF = c("TC", ref2), ALT = c("T", substr(ref2, 1, 1)),
+    stringsAsFactors = FALSE
+  )
+  annotated <- suppressWarnings(suppressMessages(
+    annotate_id_vcf(vcf, ref_genome = "GRCh37", add_transcript_ranges = FALSE)
+  ))$annotated.vcf
+  expect_equal(nrow(annotated), 2L)
+  spectrum <- function(type) {
+    suppressMessages(vcf_to_id_catalog(annotated, type = type,
+                                       ref_genome = "GRCh37",
+                                       FILTER_PASS = FALSE))
+  }
+  id83 <- spectrum("ID83")
+  expect_equal(sum(id83), 2)
+  expect_equal(attr(id83, "n_uncategorized"), 0L)
+  for (type in c("ID89", "ID476")) {
+    ct <- spectrum(type)
+    expect_equal(sum(ct), 1)
+    expect_equal(attr(ct, "n_uncategorized"), 1L)
+    expect_match(attr(ct, "uncategorized_types"),
+                 "^Cannot categorize indel followed by")
   }
 })
 

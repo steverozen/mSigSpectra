@@ -312,6 +312,20 @@ empty_dbs_catalog <- function(type, ref_genome, region, sample_name) {
 #' @return A single-column numeric matrix with spectrum attributes (see
 #'   [as_catalog()]).
 #'
+#'   Two more attributes record what the spectrum left out:
+#'   `n_uncategorized`, the number of variants that were left out because
+#'   the classifier could not classify them, and `uncategorized_types`, the
+#'   distinct labels of those variants, such as `"Context_too_short"` or
+#'   `"Cannot categorize indel followed by  N"`. Both are set on every
+#'   return value (`0L` and `character(0)` when nothing was left out), so
+#'   the left-out variants can be totaled per sample without reading the
+#'   messages. They are the attributes that [annot_vcf_to_83_catalog()],
+#'   [annot_vcf_to_89_catalog()] and [annot_vcf_to_476_catalog()] set.
+#'   Variants removed by `FILTER_PASS` or by `clip_le_9` are not in this
+#'   number. [cbind_catalogs()], [subset_catalog()] and
+#'   [transform_catalog()] do not carry the two attributes over, so read
+#'   them before combining spectra.
+#'
 #' @export
 vcf_to_id_catalog <- function(annotated_vcf,
                               type = c("ID83", "ID89", "ID476"),
@@ -328,7 +342,10 @@ vcf_to_id_catalog <- function(annotated_vcf,
     rns <- catalog_row_order()[[if (type == "ID83") "ID" else type]]
     m <- matrix(0, nrow = length(rns), ncol = 1L,
                 dimnames = list(rns, sample_name))
-    return(as_catalog(m, type = type, ref_genome = ref_genome, region = region))
+    out <- as_catalog(m, type = type, ref_genome = ref_genome, region = region)
+    attr(out, "n_uncategorized") <- 0L
+    attr(out, "uncategorized_types") <- character(0)
+    return(out)
   }
 
   col <- switch(type, ID83 = "COSMIC_83", ID89 = "Koh_89", ID476 = "Koh_476")
@@ -354,7 +371,12 @@ vcf_to_id_catalog <- function(annotated_vcf,
   )
   m <- as.matrix(res)
   storage.mode(m) <- "numeric"
-  as_catalog(m, type = type, ref_genome = ref_genome, region = region)
+  out <- as_catalog(m, type = type, ref_genome = ref_genome, region = region)
+  # as.matrix() drops the two attributes that the annot_vcf_to_*_catalog()
+  # functions set, so copy them to the value that is returned.
+  attr(out, "n_uncategorized") <- attr(res, "n_uncategorized")
+  attr(out, "uncategorized_types") <- attr(res, "uncategorized_types")
+  out
 }
 
 #' Build an SBS mutational-spectrum catalog from an annotated SBS VCF

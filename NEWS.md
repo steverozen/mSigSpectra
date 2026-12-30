@@ -50,7 +50,7 @@
 
   Two indels at one position are rare. In the 560 breast cancer genomes of
   Nik-Zainal et al. (2016, <https://doi.org/10.1038/nature17676>) there are
-  558 such positions among 369,102 annotated indels, in 13 tumors, and 562
+  558 such positions among 369,342 annotated indels, in 13 tumors, and 562
   indels (0.15%) were not counted before this change. Of those, 554 were
   deletions, because that data set lists an insertion before a deletion at
   the same position. The new section "Two variants at one position" in
@@ -219,6 +219,9 @@
     that the position of an indel in a repeat or microhomology is not
     well defined, and that left-justification gives each indel one
     canonical `POS` (the original position is `POS + pos_shift`).
+  * `vcf_to_id_catalog()` and the README now say that complex indels are
+    not counted, so the `Complex` rows of ID89 and ID476 spectra are
+    always 0.
 
 # mSigSpectra 0.1.3
 

@@ -191,7 +191,7 @@ All of these are rare:
 
 | Data | Variants | Positions with two or more variants |
 |---|---|---|
-| 560 breast cancer genomes, indels | 369,102 | 558 (0.15%): 546 insertion and deletion, 8 two deletions, 4 two insertions |
+| 560 breast cancer genomes, indels | 369,342 | 558 (0.15%): 546 insertion and deletion, 8 two deletions, 4 two insertions |
 | PCAWG consensus calls, indels, 2,783 tumors | 3,965,248 | 7,502 (0.19%): 6,005 insertion and deletion, 1,082 two insertions, 394 two deletions, 21 three indels |
 | PCAWG consensus calls, substitutions, 2,709 tumors | 45,179,461 | 10 |
 
@@ -242,6 +242,12 @@ mSigSpectra:
   more nucleotides", and classified into `split_vcf()$discarded` by the
   `split_vcf()` path. If you have a curated convention for these, apply
   it before spectrum construction.
+
+Complex indels are therefore not counted in a spectrum. The `Complex` row
+of an ID89 spectrum and the five `Complex` rows of an ID476 spectrum are
+always 0. A 0 in one of these rows does not mean that the tumor has no
+complex indel. To count complex indels, tally the rows of
+`discarded.variants` whose `discarded.reason` starts with `Complex indel`.
 
 ### 4. Invalid DBSs sharing a base
 

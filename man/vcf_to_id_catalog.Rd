@@ -120,7 +120,7 @@ indel rows at one position.
 \section{How often two variants are at one position}{
 
 Two indels at one position are rare. In the 560 breast cancer genomes
-there were 558 such positions among 369,102 annotated indels (0.15\%).
+there were 558 such positions among 369,342 annotated indels (0.15\%).
 They were in 13 of the 560 tumors, and 262 of them were in one tumor. At
 546 of the positions the two indels were an insertion and a deletion, at
 8 they were two deletions, and at 4 they were two insertions. At 522 of
@@ -144,7 +144,19 @@ Before version 0.1.4 three things were different. Of two indels at one
 position with different \code{REF}, only the first row was counted. Two indels
 at one position with the same \code{REF} were both discarded. A row with
 several \code{ALT} alleles was discarded. In the 560 breast cancer genomes,
-562 of the 369,102 indels were not counted for the first two reasons.
+562 of the 369,342 indels were not counted for the first two reasons.
+}
+
+\section{Complex indels}{
+
+Complex indels are not counted. A row that deletes and inserts bases at
+once, such as \code{REF = "CTC"}, \code{ALT = "TA"}, is removed by
+\code{\link[=annotate_id_vcf]{annotate_id_vcf()}} and returned in \code{discarded.variants}. The \code{Complex}
+row of an ID89 spectrum and the five \code{Complex} rows of an ID476 spectrum,
+\code{Complex(0,1)} to \code{Complex(21,)}, are therefore always 0. A 0 in one of
+these rows does not mean that the tumor has no complex indel. To count
+complex indels, tally the rows of \code{discarded.variants} whose
+\code{discarded.reason} starts with \verb{Complex indel}.
 }
 
 \references{

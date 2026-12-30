@@ -30,7 +30,7 @@ This vignette walks through the four-step **mSigSpectra** pipeline —
 `read_vcf` → `split_vcf` → `annotate_sbs_or_dbs_vcf` /
 `annotate_id_vcf` → `vcf_to_sbs_catalog` / `vcf_to_dbs_catalog` /
 `vcf_to_id_catalog` — using a real Strelka VCF that ships with the
-package. It then plots each catalog with
+package. It then plots each spectrum with
 [`mSigPlot`](https://github.com/steverozen/mSigPlot).
 
 If you do not have the BSgenome package or `mSigPlot` installed, the
@@ -116,18 +116,18 @@ new_cols
 A variant in more than one transcript gets one row per transcript, so
 the annotated table can have more rows than the input. Each row has the
 strand of its own transcript, so a variant with `bothstrand` TRUE has
-rows with both `"+"` and `"-"`. The catalog builders below remove these
-duplicate rows before counting. If you count variants yourself, count
-unique `CHROM`, `POS`, `REF` and `ALT`.
+rows with both `"+"` and `"-"`. The functions that build spectra below
+remove these duplicate rows before counting. If you count variants yourself,
+count unique `CHROM`, `POS`, `REF` and `ALT`.
 
 ```{r count-rows}
 c(rows = nrow(sbs_ann),
   variants = nrow(unique(sbs_ann, by = c("CHROM", "POS", "REF", "ALT"))))
 ```
 
-## 6. Build SBS catalogs
+## 6. Build SBS spectra
 
-A catalog is a single-column numeric matrix with attributes (no S3
+A spectrum is a single-column numeric matrix with attributes (no S3
 class). One call per resolution.
 
 ```{r build-sbs}
@@ -143,7 +143,7 @@ sum(cat96)
 catalog_attrs(cat96)
 ```
 
-## 7. Plot SBS catalogs
+## 7. Plot SBS spectra
 
 ```{r plot-sbs96, fig.height=3.5}
 plot_SBS96(cat96, plot_title = "Strelka.SBS.GRCh37.s1 — SBS96")
@@ -157,7 +157,7 @@ plot_SBS192(cat192, plot_title = "Strelka.SBS.GRCh37.s1 — SBS192 (stranded)")
 plot_SBS1536(cat1536, plot_title = "Strelka.SBS.GRCh37.s1 — SBS1536")
 ```
 
-## 8. Build and plot ID catalogs
+## 8. Build and plot ID spectra
 
 The Strelka indel VCF goes through `annotate_id_vcf()`. In a repeat or
 a microhomology, the same indel can be written at several positions, so
@@ -220,7 +220,7 @@ all.equal(as.numeric(cat96_from_1536[, 1]),
           as.numeric(cat96[, 1]))
 ```
 
-## 11. Catalog I/O
+## 11. Reading and writing spectra
 
 ICAMS-native CSV is the default and only output format today;
 SigProfiler and COSMIC formats are supported on input.
@@ -240,7 +240,7 @@ identical(as.numeric(cat96), as.numeric(cat96_back))
 * `?annotate_id_vcf` — indel justification + classification (COSMIC 83
   / Koh 89 / Koh 476) + transcript strand.
 * `?vcf_to_sbs_catalog`, `?vcf_to_dbs_catalog`, `?vcf_to_id_catalog` —
-  per-variant-type catalog builders.
+  per-variant-type functions that build spectra.
 * `?transform_catalog` / `?collapse_catalog` — counts ↔ density and
   finer-to-coarser collapse.
 * `?check_and_remove_discarded_variants` — optional defensive QC.

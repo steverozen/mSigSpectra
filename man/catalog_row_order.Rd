@@ -2,7 +2,7 @@
 % Please edit documentation in R/catalog_row_order.R
 \name{catalog_row_order}
 \alias{catalog_row_order}
-\title{Return catalog row orders for all supported catalog types}
+\title{Return spectrum row orders for all supported spectrum types}
 \usage{
 catalog_row_order()
 }
@@ -12,8 +12,8 @@ DBS136, DBS144, ID (83-category COSMIC indels), ID166, ID89, ID476.
 }
 \description{
 Returns a named list containing the canonical row ordering for each
-catalog type. These are used for validation and ordering of mutation
-catalogs.
+spectrum type. These are used for validation and ordering of mutation
+spectra.
 }
 \details{
 Row names use a compact 4-letter format for SBS types: e.g. \code{ACAA}

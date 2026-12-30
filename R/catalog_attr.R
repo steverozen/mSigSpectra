@@ -1,4 +1,4 @@
-# Mapping from number of rows to catalog type identifier.
+# Mapping from number of rows to spectrum type identifier.
 .catalog_row_to_type <- c(
   "96"   = "SBS96",
   "192"  = "SBS192",
@@ -13,7 +13,7 @@
   "1697" = "COMPOSITE"
 )
 
-# Legal catalog-type / counts-or-density values.
+# Legal spectrum-type / counts-or-density values.
 .legal_counts_or_density <- c(
   "counts", "density", "counts.signature", "density.signature"
 )
@@ -24,19 +24,19 @@
   if (type == "ID83") "ID" else type
 }
 
-#' Infer catalog type from the number of rows of a matrix
+#' Infer spectrum type from the number of rows of a matrix
 #'
 #' @param n_rows Number of rows.
 #'
 #' @return A type identifier (e.g. `"SBS96"`, `"DBS78"`, `"ID83"`). Errors
-#'   if `n_rows` does not correspond to a supported catalog type.
+#'   if `n_rows` does not correspond to a supported spectrum type.
 #'
 #' @keywords internal
 infer_catalog_type <- function(n_rows) {
   key <- as.character(n_rows)
   if (!key %in% names(.catalog_row_to_type)) {
     stop(
-      "\nUnsupported number of rows for a catalog: ", n_rows,
+      "\nUnsupported number of rows for a spectrum: ", n_rows,
       "\nExpected one of: ",
       paste(names(.catalog_row_to_type), collapse = ", ")
     )
@@ -62,10 +62,10 @@ stop_if_counts_or_density_illegal <- function(counts_or_density) {
   invisible(NULL)
 }
 
-#' Reorder catalog rows to the canonical order for its type
+#' Reorder spectrum rows to the canonical order for its type
 #'
 #' @param x A matrix with rownames.
-#' @param type Catalog type (e.g. `"SBS96"`).
+#' @param type Spectrum type (e.g. `"SBS96"`).
 #'
 #' @return `x` with rows reordered to match `catalog_row_order()[[type]]`.
 #'   Errors if any canonical rowname is missing.
@@ -78,7 +78,7 @@ check_and_reorder_rownames <- function(x, type) {
   if (length(missing_rows) > 0L) {
     stop(
       "\nThe input matrix does not have correct rownames for a ", type,
-      " catalog.\nMissing rownames:\n",
+      " spectrum.\nMissing rownames:\n",
       paste(missing_rows, collapse = " ")
     )
   }
@@ -89,11 +89,11 @@ check_and_reorder_rownames <- function(x, type) {
 #'
 #' Looks up the appropriate entry of `all.abundance` keyed on
 #' `ref_genome` and `region`. Returns `NULL` if no entry is found,
-#' if the catalog is a signature / density catalog with a flat abundance,
-#' or if the catalog is COMPOSITE (which has no meaningful abundance).
+#' if the matrix holds signatures or densities with a flat abundance, or if
+#' its type is COMPOSITE (which has no meaningful abundance).
 #'
 #' @return A named integer vector of k-mer counts (the abundance for
-#'   the catalog's context size), or `NULL` if no abundance applies.
+#'   the spectrum's context size), or `NULL` if no abundance applies.
 #'
 #' @keywords internal
 infer_abundance <- function(x, ref_genome, region, counts_or_density) {
@@ -162,20 +162,20 @@ infer_ref_genome_name <- function(ref_genome) {
 
 #' Turn a numeric matrix into a mutational-spectrum catalog
 #'
-#' Attaches the standard catalog attributes (`type`, `counts_or_density`,
+#' Attaches the standard spectrum attributes (`type`, `counts_or_density`,
 #' `ref_genome`, `region`, `abundance`) to `x` and returns it. **No S3
-#' class is set** — mSigSpectra catalogs are plain matrices with
-#' attributes; functions key off `attr(x, "type")` via explicit checks.
+#' class is set**. Spectra are plain matrices with attributes, and
+#' functions key off `attr(x, "type")` via explicit checks.
 #'
 #' @param x A numeric matrix, data.frame coercible to numeric, or a named
 #'   numeric vector (converted to a one-column matrix with the vector names
 #'   as rownames).
-#' @param type Optional catalog type identifier (`"SBS96"`, `"DBS78"`,
+#' @param type Optional spectrum type identifier (`"SBS96"`, `"DBS78"`,
 #'   `"ID83"`, etc.). Inferred from `nrow(x)` if `NULL`.
 #' @param ref_genome Optional BSgenome object or alias; recorded as an
 #'   attribute and used for abundance lookup.
 #' @param region One of `"genome"`, `"exome"`, `"transcript"`,
-#'   `"unknown"`. For stranded catalogs (`SBS192`, `DBS144`) `"genome"` is
+#'   `"unknown"`. For stranded spectra (`SBS192`, `DBS144`) `"genome"` is
 #'   silently promoted to `"transcript"`.
 #' @param abundance Optional named numeric vector of k-mer counts. If
 #'   `NULL`, inferred from shipped `all.abundance` keyed on `ref_genome`
@@ -183,7 +183,7 @@ infer_ref_genome_name <- function(ref_genome) {
 #' @param counts_or_density One of `"counts"`, `"density"`,
 #'   `"counts.signature"`, `"density.signature"`.
 #' @param infer_rownames If `TRUE` and `x` has no rownames, the canonical
-#'   rownames for the catalog type are attached (**assuming the row order
+#'   rownames for the spectrum type are attached (**assuming the row order
 #'   is already correct**). If `FALSE`, `x` must already have the canonical
 #'   rownames.
 #'
@@ -225,7 +225,7 @@ as_catalog <- function(x,
     type <- infer_catalog_type(nrow(x))
   } else if (!type %in% .catalog_row_to_type) {
     stop(
-      "Unrecognized catalog type: ", type,
+      "Unrecognized spectrum type: ", type,
       "\nNeed one of ",
       paste(unique(.catalog_row_to_type), collapse = ", ")
     )
@@ -268,16 +268,16 @@ as_catalog <- function(x,
   x
 }
 
-#' Check whether an object looks like an mSigSpectra catalog
+#' Check whether an object looks like a matrix of spectra or signatures
 #'
-#' Returns `TRUE` if `x` is a numeric matrix with the five catalog
+#' Returns `TRUE` if `x` is a numeric matrix with the five spectrum
 #' attributes (`type`, `counts_or_density`, `ref_genome`, `region`,
 #' `abundance`) and canonical rownames for its type.
 #'
 #' @param x Any R object.
 #'
 #' @return A single logical value: `TRUE` if `x` is a numeric matrix
-#'   carrying the catalog attributes with the canonical row names for
+#'   carrying the spectrum attributes with the canonical row names for
 #'   its `type`, otherwise `FALSE`.
 #'
 #' @export
@@ -295,9 +295,9 @@ is_catalog <- function(x) {
   identical(rownames(x), correct)
 }
 
-#' Report the attributes of an mSigSpectra catalog
+#' Report the attributes of a matrix of spectra or signatures
 #'
-#' @param x A catalog.
+#' @param x A spectrum.
 #'
 #' @return A named list with elements `type`, `counts_or_density`,
 #'   `ref_genome`, `region`, `abundance`.
@@ -313,15 +313,15 @@ catalog_attrs <- function(x) {
   )
 }
 
-#' Combine catalogs across samples (column-bind)
+#' Combine spectra across samples (column-bind)
 #'
-#' Checks that all input catalogs share the same `type`,
+#' Checks that all input spectra share the same `type`,
 #' `counts_or_density`, `ref_genome`, and `region`, then `cbind`s their
 #' matrices and re-applies the shared attributes.
 #'
-#' @param catalogs A list of catalogs.
+#' @param catalogs A list of spectra.
 #'
-#' @return A single catalog with `ncol` equal to the sum of the input
+#' @return A single spectrum with `ncol` equal to the sum of the input
 #'   `ncol`s.
 #'
 #' @export
@@ -335,7 +335,7 @@ cbind_catalogs <- function(catalogs) {
         !identical(this$counts_or_density, ref$counts_or_density) ||
         !identical(this$region, ref$region)) {
       stop(
-        "Cannot cbind catalogs with mismatched ",
+        "Cannot cbind spectra with mismatched ",
         "type / counts_or_density / region attributes"
       )
     }
@@ -356,17 +356,17 @@ cbind_catalogs <- function(catalogs) {
   mat
 }
 
-#' Subset a catalog while preserving attributes
+#' Subset a spectrum while preserving attributes
 #'
 #' Base `[` on a matrix drops attributes other than `dim` / `dimnames`.
-#' Use `subset_catalog()` when you want to keep the catalog's type /
+#' Use `subset_catalog()` when you want to keep the spectrum's type /
 #' ref_genome / region / abundance metadata through a subset operation.
 #'
-#' @param x A catalog.
+#' @param x A spectrum.
 #' @param rows,cols Numeric, logical, or character indices (see
 #'   [base::Extract]). If `NULL`, all rows / columns are kept.
 #'
-#' @return A catalog (numeric matrix) containing the selected rows and
+#' @return A spectrum (numeric matrix) containing the selected rows and
 #'   columns, with the `type`, `counts_or_density`, `ref_genome`, and
 #'   `region` attributes of `x` preserved. The `abundance` attribute is
 #'   preserved only when all rows are kept, because it is not

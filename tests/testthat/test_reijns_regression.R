@@ -49,7 +49,7 @@ test_that("make_reijns_rosetta_csv drop_high_R snapshot", {
   expect_snapshot_file(out, "reijns_rosetta_drop_high_R.csv")
 })
 
-# ---- catalog TSV snapshots ---------------------------------------------------
+# ---- spectrum TSV snapshots --------------------------------------------------
 
 test_that("make_reijns_catalog keep_high_R snapshot", {
   skip_reijns()

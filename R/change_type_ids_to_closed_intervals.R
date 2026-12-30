@@ -1,7 +1,7 @@
 # Inverses of change_89_type_ids_to_open_intervals() and
 # change_476_type_ids_to_open_intervals(), for relabeling current output back
-# to the closed-interval spelling used by Koh et al. and by catalogs built
-# before mSigSpectra 0.1.4 (Steve, 2026-12-28). Needed to line a new catalog
+# to the closed-interval spelling used by Koh et al. and by spectra built
+# before mSigSpectra 0.1.4 (Steve, 2026-12-28). Needed to line a new spectrum
 # up with stored or published numbers; the open-interval spelling is the
 # canonical one and is what catalog_row_order() uses.
 
@@ -27,11 +27,11 @@
 #' @description The inverse of
 #'   \code{\link{change_89_type_ids_to_open_intervals}}. Rewrites open-ended
 #'   repeat-count suffixes such as \code{":R(5,)"} as the bounded form
-#'   \code{":R(5,9)"} that Koh et al. use, and that catalogs built before
-#'   mSigSpectra 0.1.4 carry. Use it to compare a current catalog with stored
+#'   \code{":R(5,9)"} that Koh et al. use, and that spectra built before
+#'   mSigSpectra 0.1.4 carry. Use it to compare a current spectrum with stored
 #'   or published numbers. The open form is canonical: it is what
-#'   \code{\link{catalog_row_order}} holds, and what the catalog builders
-#'   require.
+#'   \code{\link{catalog_row_order}} holds, and what the functions that
+#'   build spectra require.
 #'
 #' @param type_89_indel_type_identifiers Character vector of 89-category class
 #'   strings.
@@ -53,9 +53,9 @@ change_89_type_ids_to_closed_intervals <- function(
 #' @description The inverse of
 #'   \code{\link{change_476_type_ids_to_open_intervals}}. Rewrites open-ended
 #'   repeat-count suffixes such as \code{":R(5,)"} as the bounded form
-#'   \code{":R(5,9)"} that catalogs built before mSigSpectra 0.1.4 carry, and
+#'   \code{":R(5,9)"} that spectra built before mSigSpectra 0.1.4 carry, and
 #'   that \code{liu_et_al_476_spectra.tsv} uses. Use it to compare a current
-#'   catalog with stored or published numbers. The open form is canonical.
+#'   spectrum with stored or published numbers. The open form is canonical.
 #'
 #' @param type_476_indel_type_identifiers Character vector of 476-category
 #'   class strings.

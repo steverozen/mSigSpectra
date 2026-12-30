@@ -17,11 +17,11 @@ Character vector the same length as the input.
 The inverse of
 \code{\link{change_89_type_ids_to_open_intervals}}. Rewrites open-ended
 repeat-count suffixes such as \code{":R(5,)"} as the bounded form
-\code{":R(5,9)"} that Koh et al. use, and that catalogs built before
-mSigSpectra 0.1.4 carry. Use it to compare a current catalog with stored
+\code{":R(5,9)"} that Koh et al. use, and that spectra built before
+mSigSpectra 0.1.4 carry. Use it to compare a current spectrum with stored
 or published numbers. The open form is canonical: it is what
-\code{\link{catalog_row_order}} holds, and what the catalog builders
-require.
+\code{\link{catalog_row_order}} holds, and what the functions that
+build spectra require.
 }
 \examples{
 change_89_type_ids_to_closed_intervals(c("Del(C):R(6,)", "Ins(C):R(7,)"))

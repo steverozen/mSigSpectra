@@ -96,7 +96,7 @@ test_that("build_one_file_rosetta builds a table from a cell-line VCF", {
   expect_true(all(endsWith(multi, "*")))
 })
 
-test_that("sort_by_count = FALSE orders by the ID476 catalog row order", {
+test_that("sort_by_count = FALSE orders by the ID476 spectrum row order", {
   d <- suppressMessages(build_one_file_rosetta(hepg2_vcf(), sort_by_count = FALSE))
   ord <- catalog_row_order()$ID476
   pos <- match(sub("\\*$", "", d$Koh_476), ord)

@@ -1,8 +1,8 @@
-#' Return catalog row orders for all supported catalog types
+#' Return spectrum row orders for all supported spectrum types
 #'
 #' Returns a named list containing the canonical row ordering for each
-#' catalog type. These are used for validation and ordering of mutation
-#' catalogs.
+#' spectrum type. These are used for validation and ordering of mutation
+#' spectra.
 #'
 #' Row names use a compact 4-letter format for SBS types: e.g. `ACAA`
 #' encodes the trinucleotide context as `<5' base><ref><3' base><alt>`.

@@ -4,7 +4,7 @@
 #' row, separated by commas in `ALT` (`REF = "G"`, `ALT = "A,C"`), or on one
 #' row per allele. Both describe the same calls. This function turns the
 #' first form into the second, so that the rest of the package sees one
-#' allele per row and both forms give the same catalogs.
+#' allele per row and both forms give the same spectra.
 #'
 #' The new rows take the place of the row they came from, in the order in
 #' which the alleles were listed. The other columns are copied to each new

@@ -13,7 +13,7 @@ read_catalog(
 )
 }
 \arguments{
-\item{file}{Path to the catalog file.}
+\item{file}{Path to the spectrum file.}
 
 \item{ref_genome}{Optional BSgenome object or alias; stored as attribute.}
 
@@ -28,7 +28,7 @@ read_catalog(
 first data row.}
 }
 \value{
-A catalog matrix with attributes (see \code{\link[=as_catalog]{as_catalog()}}).
+A spectrum matrix with attributes (see \code{\link[=as_catalog]{as_catalog()}}).
 }
 \description{
 Auto-detects the file format from its first row. Recognized formats:
@@ -45,5 +45,5 @@ their SigProfiler-style layout.
 }
 \details{
 The matrix is reordered to the canonical rownames for its type and
-wrapped in a catalog via \code{\link[=as_catalog]{as_catalog()}}.
+given the spectrum attributes by \code{\link[=as_catalog]{as_catalog()}}.
 }

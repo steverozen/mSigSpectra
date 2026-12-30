@@ -14,7 +14,7 @@ all.abundance
 Nested list of k-mer counts keyed by
 \code{BSgenome.Hsapiens.1000genomes.hs37d5} / \code{BSgenome.Hsapiens.UCSC.hg38} /
 \code{BSgenome.Mmusculus.UCSC.mm10}, then by \code{exome} / \code{transcript} / \code{genome},
-then by catalog size as a string (\code{"78"}, \code{"96"}, \code{"136"}, \code{"144"}, \code{"192"},
+then by spectrum size as a string (\code{"78"}, \code{"96"}, \code{"136"}, \code{"144"}, \code{"192"},
 \code{"1536"}). Each leaf value is a named integer vector: k-mer → count.
 }
 \details{

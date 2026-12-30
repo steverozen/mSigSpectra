@@ -40,10 +40,10 @@ the output can have more rows than \code{df}. The rows of one variant differ
 only in the transcript columns, and each has its own transcript's
 strand in \code{trans.strand}. So a variant with \code{bothstrand} TRUE has some
 rows with \code{trans.strand} \code{"+"} and some with \code{"-"}. Count variants on
-unique \code{CHROM}, \code{POS}, \code{REF} and \code{ALT}, not on rows. The catalog builders
-(\code{\link[=vcf_to_sbs_catalog]{vcf_to_sbs_catalog()}}, \code{\link[=vcf_to_dbs_catalog]{vcf_to_dbs_catalog()}} and
+unique \code{CHROM}, \code{POS}, \code{REF} and \code{ALT}, not on rows. The functions that
+build spectra (\code{\link[=vcf_to_sbs_catalog]{vcf_to_sbs_catalog()}}, \code{\link[=vcf_to_dbs_catalog]{vcf_to_dbs_catalog()}} and
 \code{\link[=vcf_to_id_catalog]{vcf_to_id_catalog()}}) remove these duplicates before counting, and
-leave variants with \code{bothstrand} TRUE out of the stranded catalogs.
+leave variants with \code{bothstrand} TRUE out of the stranded spectra.
 
 Only \code{POS} is matched against the transcripts: a variant is in a
 transcript if and only if \code{POS} is between the transcript's start and end

@@ -2,19 +2,19 @@
 % Please edit documentation in R/catalog_attr.R
 \name{cbind_catalogs}
 \alias{cbind_catalogs}
-\title{Combine catalogs across samples (column-bind)}
+\title{Combine spectra across samples (column-bind)}
 \usage{
 cbind_catalogs(catalogs)
 }
 \arguments{
-\item{catalogs}{A list of catalogs.}
+\item{catalogs}{A list of spectra.}
 }
 \value{
-A single catalog with \code{ncol} equal to the sum of the input
+A single spectrum with \code{ncol} equal to the sum of the input
 \code{ncol}s.
 }
 \description{
-Checks that all input catalogs share the same \code{type},
+Checks that all input spectra share the same \code{type},
 \code{counts_or_density}, \code{ref_genome}, and \code{region}, then \code{cbind}s their
 matrices and re-applies the shared attributes.
 }

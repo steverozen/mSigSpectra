@@ -1,4 +1,4 @@
-test_that("end-to-end: Strelka ID VCF -> ID83 catalog", {
+test_that("end-to-end: Strelka ID VCF -> ID83 spectrum", {
   skip_if("" == system.file(package = "BSgenome.Hsapiens.1000genomes.hs37d5"))
 
   vcf <- read_vcf(extdata("Strelka-ID-GRCh37", "Strelka.ID.GRCh37.s1.vcf"),
@@ -20,7 +20,7 @@ test_that("end-to-end: Strelka ID VCF -> ID83 catalog", {
   expect_gt(sum(cat[, 1L]), 0L)
 })
 
-test_that("end-to-end: Koh-89 and Koh-476 catalogs from the same annotated VCF", {
+test_that("end-to-end: Koh-89 and Koh-476 spectra from the same annotated VCF", {
   skip_if("" == system.file(package = "BSgenome.Hsapiens.1000genomes.hs37d5"))
 
   vcf <- read_vcf(extdata("Strelka-ID-GRCh37", "Strelka.ID.GRCh37.s1.vcf"),
@@ -43,7 +43,7 @@ test_that("end-to-end: Koh-89 and Koh-476 catalogs from the same annotated VCF",
   expect_equal(nrow(cat476), 476L)
 })
 
-test_that("empty ID input -> empty ID83 catalog (shape preserved)", {
+test_that("empty ID input -> empty ID83 spectrum (shape preserved)", {
   skip_if("" == system.file(package = "BSgenome.Hsapiens.1000genomes.hs37d5"))
   empty_ann <- data.table::data.table(
     CHROM = character(), POS = integer(),

@@ -1,4 +1,4 @@
-# Diagnose class strings that are not rows of a catalog's row order, and stop
+# Diagnose class strings that are not rows of a spectrum's row order, and stop
 # with a message that says which of two different problems it is
 # (Steve, 2026-12-28):
 #
@@ -23,12 +23,12 @@ format_label_list <- function(x, n_show = 10L) {
   }
 }
 
-#' Stop if class strings are not rows of the catalog row order
+#' Stop if class strings are not rows of the spectrum row order
 #'
 #' @param type_strings Character vector of class strings from the input, such
 #'   as a \code{Koh_476}, \code{Koh_89} or \code{COSMIC_83} column.
 #'
-#' @param row_order Character vector of the catalog's canonical class strings,
+#' @param row_order Character vector of the spectrum's canonical class strings,
 #'   from \code{\link{catalog_row_order}}.
 #'
 #' @param column_name Name of the column holding \code{type_strings}, used in

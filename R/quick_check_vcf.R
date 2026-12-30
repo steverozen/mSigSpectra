@@ -18,7 +18,7 @@
 #' lists the positions. See the section "Two variants at one position" in
 #' \code{\link{vcf_to_id_catalog}}. Before version 0.1.4 this function kept
 #' one row per \code{CHROM} and \code{POS}, so the second indel at a position
-#' was left out of the catalog.
+#' was left out of the spectrum.
 #'
 #' @param annot_vcf A data frame with at least columns
 #'   \code{CHROM} (or \code{#CHROM}), \code{POS}, and \code{ALT}.
@@ -71,7 +71,7 @@ quick_check_vcf <- function(
     annot_vcf <- as.data.frame(dt[FILTER == "PASS"])
     # Many callers do not write the literal "PASS". PCAWG consensus VCFs put
     # "." in FILTER for every row, so FILTER_PASS = TRUE silently returns an
-    # empty catalog for them (Steve, 2026-12-28). Say so rather than let a
+    # empty spectrum for them (Steve, 2026-12-28). Say so rather than let a
     # caller read zeros as "this sample has no indels".
     if (n_before > 0L && nrow(annot_vcf) == 0L) {
       warning(
@@ -112,7 +112,7 @@ quick_check_vcf <- function(
   # variants, and all of them are kept. A VCF writes an indel in a repeat at
   # the base to the left of the repeat, so a 1 bp insertion and a 1 bp
   # deletion in one homopolymer have the same POS. Until 0.1.4 this function
-  # kept one row per pos_id, which left the second indel out of the catalog:
+  # kept one row per pos_id, which left the second indel out of the spectrum:
   # 554 indels in the 560 breast cancer genomes of Nik-Zainal et al. (2016),
   # in 9 tumors (Steve, 2026-12-28). Say which positions these are, so that
   # a user can look at them.

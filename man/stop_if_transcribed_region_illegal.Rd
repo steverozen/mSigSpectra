@@ -2,7 +2,7 @@
 % Please edit documentation in R/genome_utils.R
 \name{stop_if_transcribed_region_illegal}
 \alias{stop_if_transcribed_region_illegal}
-\title{Validate a \code{region} argument for catalog types that require transcript strand}
+\title{Validate a \code{region} argument for spectrum types that need transcript strand}
 \usage{
 stop_if_transcribed_region_illegal(region)
 }
@@ -11,10 +11,10 @@ stop_if_transcribed_region_illegal(region)
 }
 \value{
 \code{NULL}, invisibly. Called for its side effect of raising an
-error when \code{region} is not legal for a stranded catalog.
+error when \code{region} is not legal for a stranded spectrum.
 }
 \description{
-SBS192, DBS144 and similar stranded catalogs cannot be built from
+SBS192, DBS144 and similar stranded spectra cannot be built from
 \code{region = "genome"}, since variants outside transcripts have no strand.
 }
 \keyword{internal}

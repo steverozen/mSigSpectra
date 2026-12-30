@@ -22,15 +22,15 @@ requires \code{trans.strand} / \code{bothstrand}.}
 \item{type}{One of \code{"DBS78"}, \code{"DBS136"}, \code{"DBS144"}.}
 
 \item{ref_genome}{Optional BSgenome object or alias; recorded on the
-output catalog.}
+output spectrum.}
 
 \item{region}{One of \code{"genome"}, \code{"exome"}, \code{"transcript"},
 \code{"unknown"}.}
 
-\item{sample_name}{Column name for the single-sample catalog matrix.}
+\item{sample_name}{Column name for the single-sample spectrum matrix.}
 }
 \value{
-A single-column numeric matrix with catalog attributes (see
+A single-column numeric matrix with spectrum attributes (see
 \code{\link[=as_catalog]{as_catalog()}}).
 }
 \description{

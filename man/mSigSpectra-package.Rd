@@ -12,10 +12,10 @@ spectrum catalogs (SBS, DBS, indel) at multiple resolutions and in both
 counts and density representations.
 }
 \details{
-Catalogs are plain numeric matrices (rows = mutation categories,
+Spectra are plain numeric matrices (rows = mutation categories,
 columns = samples) carrying attributes \code{type}, \code{ref_genome}, \code{region},
 \code{counts_or_density}, and optionally \code{abundance}. mSigSpectra deliberately
-does not use S3 classes or method dispatch on catalogs; behavior is selected
+does not use S3 classes or method dispatch on spectra; behavior is selected
 by explicit \code{attr(x, "type")} checks inside regular functions.
 
 Plotting is intentionally out of scope and is handled by the separate

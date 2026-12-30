@@ -2,18 +2,18 @@
 % Please edit documentation in R/catalog_attr.R
 \name{subset_catalog}
 \alias{subset_catalog}
-\title{Subset a catalog while preserving attributes}
+\title{Subset a spectrum while preserving attributes}
 \usage{
 subset_catalog(x, rows = NULL, cols = NULL)
 }
 \arguments{
-\item{x}{A catalog.}
+\item{x}{A spectrum.}
 
 \item{rows, cols}{Numeric, logical, or character indices (see
 \link[base:Extract]{base::Extract}). If \code{NULL}, all rows / columns are kept.}
 }
 \value{
-A catalog (numeric matrix) containing the selected rows and
+A spectrum (numeric matrix) containing the selected rows and
 columns, with the \code{type}, \code{counts_or_density}, \code{ref_genome}, and
 \code{region} attributes of \code{x} preserved. The \code{abundance} attribute is
 preserved only when all rows are kept, because it is not
@@ -21,6 +21,6 @@ meaningful for a subset of mutation types.
 }
 \description{
 Base \code{[} on a matrix drops attributes other than \code{dim} / \code{dimnames}.
-Use \code{subset_catalog()} when you want to keep the catalog's type /
+Use \code{subset_catalog()} when you want to keep the spectrum's type /
 ref_genome / region / abundance metadata through a subset operation.
 }

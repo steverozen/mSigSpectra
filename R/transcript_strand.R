@@ -122,10 +122,10 @@ rename_column_if_present <- function(df, col) {
 #' only in the transcript columns, and each has its own transcript's
 #' strand in `trans.strand`. So a variant with `bothstrand` TRUE has some
 #' rows with `trans.strand` `"+"` and some with `"-"`. Count variants on
-#' unique `CHROM`, `POS`, `REF` and `ALT`, not on rows. The catalog builders
-#' ([vcf_to_sbs_catalog()], [vcf_to_dbs_catalog()] and
+#' unique `CHROM`, `POS`, `REF` and `ALT`, not on rows. The functions that
+#' build spectra ([vcf_to_sbs_catalog()], [vcf_to_dbs_catalog()] and
 #' [vcf_to_id_catalog()]) remove these duplicates before counting, and
-#' leave variants with `bothstrand` TRUE out of the stranded catalogs.
+#' leave variants with `bothstrand` TRUE out of the stranded spectra.
 #'
 #' Only `POS` is matched against the transcripts: a variant is in a
 #' transcript if and only if `POS` is between the transcript's start and end

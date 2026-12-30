@@ -73,7 +73,7 @@ test_that("as_catalog for SBS192/DBS144 promotes region='genome' to 'transcript'
   expect_equal(attr(cat, "region"), "transcript")
 })
 
-test_that("is_catalog recognizes a properly constructed catalog", {
+test_that("is_catalog recognizes a properly constructed spectrum", {
   cat <- as_catalog(make_test_sbs96())
   expect_true(is_catalog(cat))
   expect_false(is_catalog(make_test_sbs96()))   # plain matrix, no attrs
@@ -98,7 +98,7 @@ test_that("cbind_catalogs concatenates samples and preserves attributes", {
   expect_equal(rownames(out), mSigSpectra::catalog_row_order()$SBS96)
 })
 
-test_that("cbind_catalogs rejects catalogs of different types", {
+test_that("cbind_catalogs rejects spectra of different types", {
   a <- as_catalog(make_test_sbs96())
   m192 <- matrix(1, nrow = 192L, ncol = 1L,
                  dimnames = list(mSigSpectra::catalog_row_order()$SBS192, "s1"))

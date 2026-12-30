@@ -1,23 +1,23 @@
-#' Transform a catalog between counts and density
+#' Transform a spectrum between counts and density
 #'
 #' Converts between counts (raw mutation counts per category) and density
 #' (mutations per megabase of context) representations, and between
-#' catalog <-> signature (column-normalized) forms. The transformation is
+#' spectrum <-> signature (column-normalized) forms. The transformation is
 #' expressed by multiplying each category's count by
 #' `target_abundance[source.n.mer] / source_abundance[source.n.mer]`,
 #' where `source.n.mer` is the reference context encoded in the row name
 #' (first 3 characters for SBS96/192, 5 for SBS1536, 2 for DBS78/144, 4
 #' for DBS136).
 #'
-#' @param catalog An mSigSpectra catalog (see [as_catalog()]) with
+#' @param catalog A matrix of spectra or signatures (see [as_catalog()]) with
 #'   attributes `type`, `counts_or_density`, `ref_genome`, `region`,
 #'   `abundance`.
 #' @param target_ref_genome,target_region,target_counts_or_density Target
-#'   attributes. If `NULL`, the catalog's current attribute is used.
+#'   attributes. If `NULL`, the spectrum's current attribute is used.
 #' @param target_abundance Optional target abundance vector. If `NULL`,
 #'   inferred from `target_ref_genome` + `target_region`.
 #'
-#' @return A new catalog (plain matrix with attributes).
+#' @return A new spectrum (plain matrix with attributes).
 #'
 #' @export
 transform_catalog <- function(catalog,
@@ -49,7 +49,7 @@ transform_catalog <- function(catalog,
     if (!identical(names(s$abundance), names(target_abundance))) {
       stop(
         "The names of target_abundance must be identical to the names ",
-        "of the catalog's abundance attribute"
+        "of the spectrum's abundance attribute"
       )
     }
   }
@@ -104,21 +104,21 @@ check_catalog_attributes <- function(catalog, target_counts_or_density) {
 
   if (!is.null(ref_genome) && !inherits(ref_genome, "BSgenome") &&
       identical(ref_genome, "mixed")) {
-    stop('Cannot transform a catalog with ref_genome = "mixed"')
+    stop('Cannot transform a spectrum with ref_genome = "mixed"')
   }
   if (is.null(counts_or_density)) {
-    stop("Cannot transform a catalog with NULL counts_or_density")
+    stop("Cannot transform a spectrum with NULL counts_or_density")
   }
   if (is.null(abundance) &&
       !(counts_or_density == "counts" &&
         identical(target_counts_or_density, "counts.signature"))) {
-    stop("Cannot transform a catalog with NULL abundance")
+    stop("Cannot transform a spectrum with NULL abundance")
   }
   if (is.null(region)) {
-    stop("Cannot transform a catalog with NULL region")
+    stop("Cannot transform a spectrum with NULL region")
   }
   if (identical(region, "mixed")) {
-    stop('Cannot transform a catalog with region = "mixed"')
+    stop('Cannot transform a spectrum with region = "mixed"')
   }
   invisible(TRUE)
 }
@@ -128,10 +128,10 @@ is_counts    <- function(x) x %in% c("counts", "counts.signature")
 
 is_transformation_legal <- function(s, t) {
   if (is_signature(s$counts_or_density) && !is_signature(t$counts_or_density)) {
-    stop("Cannot transform from a signature to a counts or density catalog")
+    stop("Cannot transform from a signature to a counts or density spectrum")
   }
   if (identical(s$type, "COMPOSITE") || identical(t$type, "COMPOSITE")) {
-    stop("Transformation of COMPOSITE catalogs not supported")
+    stop("Transformation of COMPOSITE spectra not supported")
   }
   if (is_density_type(s$counts_or_density)) {
     transform_from_density(s, t)
@@ -221,17 +221,17 @@ abundance_is_same <- function(a1, a2) {
   all(a1 == a2) && identical(names(a1), names(a2))
 }
 
-#' Collapse a higher-resolution catalog to a lower-resolution one
+#' Collapse a higher-resolution spectrum to a lower-resolution one
 #'
 #' Supports:
 #' * `SBS1536 -> SBS96`: collapse pentanucleotide → trinucleotide contexts.
 #' * `SBS192  -> SBS96`: sum across the two transcript strands.
 #' * `DBS144  -> DBS78`: sum across the two transcript strands.
 #'
-#' @param catalog An mSigSpectra catalog.
-#' @param to Target catalog type (`"SBS96"`, `"DBS78"`).
+#' @param catalog A matrix of spectra or signatures.
+#' @param to Target spectrum type (`"SBS96"`, `"DBS78"`).
 #'
-#' @return A new catalog with the collapsed rows.
+#' @return A new spectrum with the collapsed rows.
 #'
 #' @export
 collapse_catalog <- function(catalog, to = c("SBS96", "DBS78")) {

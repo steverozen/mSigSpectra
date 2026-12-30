@@ -1,4 +1,4 @@
-test_that("end-to-end: Strelka SBS VCF -> SBS96 catalog (caller-agnostic)", {
+test_that("end-to-end: Strelka SBS VCF -> SBS96 spectrum (caller-agnostic)", {
   skip_if("" == system.file(package = "BSgenome.Hsapiens.1000genomes.hs37d5"))
 
   # ICAMS's Strelka-specific path reports 770 SBS (its adjacency-merge step
@@ -36,7 +36,7 @@ test_that("end-to-end: Mutect VCF (Mutect.GRCh37.s1) -> SBS96 = 1738 mutations",
   expect_equal(sum(cat96[, 1L]), 1738)
 })
 
-test_that("empty SBS VCF -> empty SBS96 catalog with correct shape", {
+test_that("empty SBS VCF -> empty SBS96 spectrum with correct shape", {
   skip_if("" == system.file(package = "BSgenome.Hsapiens.1000genomes.hs37d5"))
   vcf <- data.frame(
     CHROM = character(), POS = integer(),
@@ -87,10 +87,11 @@ test_that("fastrc::fast_rc returns empty character() for empty input", {
 
 
 # annotate_sbs_or_dbs_vcf() writes one row per transcript, so a substitution
-# in two overlapping genes has two rows, and the catalog builders remove the
-# extra rows with unique(vcf, by = c("CHROM", "ALT", "POS")). For a plain
-# data.frame or a tibble, unique() ignores `by` and compares whole rows, which
-# differ in the transcript columns, so the substitution was counted twice.
+# in two overlapping genes has two rows, and the functions that build spectra
+# remove the extra rows with unique(vcf, by = c("CHROM", "ALT", "POS")). For
+# a plain data.frame or a tibble, unique() ignores `by` and compares whole
+# rows, which differ in the transcript columns, so the substitution was
+# counted twice.
 # On an ovarian cancer genome this inflated SBS96 from 7,913 to 8,012 (found
 # 2026-12-29). The builders received a data.table only when they were given
 # the annotator's return value unchanged.
@@ -118,7 +119,7 @@ test_that("a substitution in two transcripts is counted once, for every input cl
     x <- as_each_class(ann)[[cls]]
     expect_equal(sum(vcf_to_sbs_catalog(x, type = "SBS96")), 3, info = cls)
     expect_equal(sum(vcf_to_sbs_catalog(x, type = "SBS1536")), 3, info = cls)
-    # The substitution on both strands is left out of the stranded catalog.
+    # The substitution on both strands is left out of the stranded spectrum.
     expect_equal(sum(vcf_to_sbs_catalog(x, type = "SBS192")), 2, info = cls)
   }
 })

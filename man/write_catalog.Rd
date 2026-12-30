@@ -12,7 +12,7 @@ write_catalog(
 )
 }
 \arguments{
-\item{catalog}{A catalog (see \code{\link[=as_catalog]{as_catalog()}}).}
+\item{catalog}{A spectrum (see \code{\link[=as_catalog]{as_catalog()}}).}
 
 \item{file}{Output path.}
 
@@ -28,5 +28,5 @@ write_catalog(
 Writes \code{catalog} in ICAMS-native CSV format (the only format currently
 supported for writing). The row-header columns that precede the sample
 columns are taken from the shipped \code{catalog.row.headers} object for the
-catalog's type.
+spectrum's type.
 }

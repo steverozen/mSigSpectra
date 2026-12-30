@@ -71,7 +71,7 @@ gen_89_type_Leq1 = function(arglist, INS_OR_DEL,
         # interval, "Del(C):R(6,9)", although every other open-ended bin in the
         # 89 classification is written open. catalog_row_order()$ID89 uses the
         # open form "Del(C):R(6,)", in this package and in mSigPlot, so the
-        # closed form matched no catalog row and was silently dropped by the
+        # closed form matched no spectrum row and was silently dropped by the
         # join in annot_vcf_to_89_catalog(), losing 0.57% of the variants on
         # PCAWG breast (Steve, 2026-12-28). Emit the canonical open form.
         # Pass open_interval_format = FALSE for the published closed spelling,

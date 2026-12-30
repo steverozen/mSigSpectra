@@ -17,9 +17,9 @@ Character vector the same length as the input.
 The inverse of
 \code{\link{change_476_type_ids_to_open_intervals}}. Rewrites open-ended
 repeat-count suffixes such as \code{":R(5,)"} as the bounded form
-\code{":R(5,9)"} that catalogs built before mSigSpectra 0.1.4 carry, and
+\code{":R(5,9)"} that spectra built before mSigSpectra 0.1.4 carry, and
 that \code{liu_et_al_476_spectra.tsv} uses. Use it to compare a current
-catalog with stored or published numbers. The open form is canonical.
+spectrum with stored or published numbers. The open form is canonical.
 }
 \examples{
 change_476_type_ids_to_closed_intervals(c("Del2:U1:R(5,)", "Del(6,):U1:R(7,)"))

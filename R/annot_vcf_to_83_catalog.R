@@ -1,4 +1,4 @@
-#' Convert an annotated indel VCF to a COSMIC 83-category catalog
+#' Convert an annotated indel VCF to a COSMIC 83-category spectrum
 #'
 #' @description Take an annotated indel VCF data frame (with column
 #'   \code{COSMIC_83} as produced by indel classification functions) and
@@ -49,7 +49,7 @@
 #'   category) and integer mutation counts. Row names are the COSMIC 83
 #'   category strings; the column name is \code{sample_id}.
 #'
-#'   Two attributes record what the catalog excluded:
+#'   Two attributes record what the spectrum excluded:
 #'   \code{n_uncategorized}, the number of variants dropped because the
 #'   categorizer could not classify them, and \code{uncategorized_types}, the
 #'   distinct sentinel class strings they carried, such as
@@ -118,7 +118,7 @@ annot_vcf_to_83_catalog <- function(
   # breast (Steve, 2026-12-28). Refuse such input rather than tally it
   # incompletely.
   # Variants the categorizer could not classify carry a sentinel string such
-  # as "Context_too_short". Those are excluded from the catalog by design, but
+  # as "Context_too_short". Those are excluded from the spectrum by design, but
   # count them and say so, rather than letting the join below discard them in
   # silence.
   uncat <- is_uncategorized_type(dt$COSMIC_83)
@@ -126,7 +126,7 @@ annot_vcf_to_83_catalog <- function(
   if (n_uncat > 0L) {
     uncat_types <- unique(dt$COSMIC_83[uncat])
     message(
-      "excluding ", n_uncat, " uncategorized variant(s) from the catalog for ",
+      "excluding ", n_uncat, " uncategorized variant(s) from the spectrum for ",
       sample_id, ": ",
       paste(uncat_types, collapse = "; ")
     )
@@ -136,7 +136,7 @@ annot_vcf_to_83_catalog <- function(
     return(zero_catalog())
   }
 
-  # Every remaining class string must be one the catalog has a row for. A
+  # Every remaining class string must be one the spectrum has a row for. A
   # string outside catalog_row_order()$ID means the input was annotated by
   # older code or under the closed-interval convention ("R(5,9)" rather than
   # "R(5,)"). The join below would discard it with no warning and no count,
@@ -168,7 +168,7 @@ annot_vcf_to_83_catalog <- function(
   almost <- compacted_vcf[all_cats, on = "COSMIC_83"]
   data.table::setnafill(almost, fill = 0L, cols = "N")
 
-  # The join above keeps only all_cats rows, so assert that the catalog
+  # The join above keeps only all_cats rows, so assert that the spectrum
   # accounts for every variant that survived filtering.
   dropped_by_join <- sum(compacted_vcf$N) - sum(almost$N)
   do.call(

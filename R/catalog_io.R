@@ -1,4 +1,4 @@
-# Expected first-column header for each ICAMS-native catalog type.
+# Expected first-column header for each ICAMS-native spectrum type.
 # Each entry is the number of leading "header" columns the CSV file has
 # (before the sample columns) and their expected column names.
 .icams_native_headers <- list(
@@ -25,9 +25,9 @@
 #'   their SigProfiler-style layout.
 #'
 #' The matrix is reordered to the canonical rownames for its type and
-#' wrapped in a catalog via [as_catalog()].
+#' given the spectrum attributes by [as_catalog()].
 #'
-#' @param file Path to the catalog file.
+#' @param file Path to the spectrum file.
 #' @param ref_genome Optional BSgenome object or alias; stored as attribute.
 #' @param region One of `"genome"`, `"exome"`, `"transcript"`,
 #'   `"unknown"`.
@@ -37,7 +37,7 @@
 #'   `"COSMIC"`. In `"auto"` mode the format is inferred from the file's
 #'   first data row.
 #'
-#' @return A catalog matrix with attributes (see [as_catalog()]).
+#' @return A spectrum matrix with attributes (see [as_catalog()]).
 #'
 #' @export
 read_catalog <- function(file,
@@ -95,7 +95,7 @@ read_icams_native <- function(dt) {
   n_header_cols <- header$n
   data_cols <- seq.int(n_header_cols + 1L, ncol(dt))
   if (length(data_cols) < 1L) {
-    stop("read_catalog: catalog has no sample columns")
+    stop("read_catalog: the file has no sample columns")
   }
 
   m <- as.matrix(dt[, data_cols, with = FALSE])
@@ -111,7 +111,7 @@ read_icams_native <- function(dt) {
   correct <- catalog_row_order()[[key]]
   if (!setequal(rownames(m), correct)) {
     stop(
-      "read_catalog: catalog rownames do not match canonical order for ",
+      "read_catalog: spectrum rownames do not match canonical order for ",
       type
     )
   }
@@ -289,9 +289,9 @@ read_cosmic <- function(dt) {
 #' Writes `catalog` in ICAMS-native CSV format (the only format currently
 #' supported for writing). The row-header columns that precede the sample
 #' columns are taken from the shipped `catalog.row.headers` object for the
-#' catalog's type.
+#' spectrum's type.
 #'
-#' @param catalog A catalog (see [as_catalog()]).
+#' @param catalog A spectrum (see [as_catalog()]).
 #' @param file Output path.
 #' @param format Output format. Currently only `"ICAMS"` is supported;
 #'   `"SigProfiler"` and `"COSMIC"` error with an informative message.
@@ -314,7 +314,7 @@ write_catalog <- function(catalog, file,
   type <- attr(catalog, "type")
   if (is.null(type)) {
     stop(
-      "catalog has no 'type' attribute; use as_catalog() to attach one ",
+      "spectrum has no 'type' attribute; use as_catalog() to attach one ",
       "before writing."
     )
   }
@@ -327,10 +327,10 @@ write_catalog <- function(catalog, file,
     stop("write_catalog: no row header layout for type ", type)
   }
 
-  # Reorder catalog to canonical row order.
+  # Reorder spectrum to canonical row order.
   correct <- catalog_row_order()[[key]]
   if (!setequal(rownames(catalog), correct)) {
-    stop("write_catalog: catalog rownames do not match canonical ", type)
+    stop("write_catalog: spectrum rownames do not match canonical ", type)
   }
   catalog_ordered <- catalog[correct, , drop = FALSE]
 

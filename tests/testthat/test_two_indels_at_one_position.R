@@ -5,7 +5,7 @@
 # example a tract of 9 A can have a 1 bp insertion (G>GA) and a 1 bp deletion
 # (GA>G) in the same tumor, both written at the G. Until 0.1.4
 # quick_check_vcf() kept one row per CHROM and POS, so the second indel was
-# left out of the catalog. In the 560 breast cancer genomes of Nik-Zainal et
+# left out of the spectrum. In the 560 breast cancer genomes of Nik-Zainal et
 # al. (2016) this left out 554 indels, in 9 tumors.
 
 shared_position_df <- function() {
@@ -68,7 +68,7 @@ test_that("quick_check_vcf works without a REF column", {
   expect_equal(nrow(out), 4L)
 })
 
-test_that("the catalogs count every indel at a shared position", {
+test_that("the spectra count every indel at a shared position", {
   df <- shared_position_df()
   for (spec in list(
     list(f = annot_vcf_to_83_catalog,  col = "COSMIC_83"),

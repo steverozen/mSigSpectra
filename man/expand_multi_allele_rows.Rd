@@ -25,7 +25,7 @@ A VCF can write two or more alternative alleles at one position on one
 row, separated by commas in \code{ALT} (\code{REF = "G"}, \code{ALT = "A,C"}), or on one
 row per allele. Both describe the same calls. This function turns the
 first form into the second, so that the rest of the package sees one
-allele per row and both forms give the same catalogs.
+allele per row and both forms give the same spectra.
 }
 \details{
 The new rows take the place of the row they came from, in the order in

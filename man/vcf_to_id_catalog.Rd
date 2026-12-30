@@ -23,12 +23,12 @@ Must contain the categorization column corresponding to \code{type}.}
 \item{type}{One of \code{"ID83"}, \code{"ID89"}, \code{"ID476"}.}
 
 \item{ref_genome}{Optional BSgenome object or alias; recorded on the
-output catalog.}
+output spectrum.}
 
 \item{region}{One of \code{"genome"}, \code{"exome"}, \code{"transcript"},
 \code{"unknown"}.}
 
-\item{sample_name}{Column name for the single-sample catalog matrix.}
+\item{sample_name}{Column name for the single-sample spectrum matrix.}
 
 \item{FILTER_PASS}{If \code{TRUE}, retain only rows where the VCF \code{FILTER}
 column is \code{"PASS"}.}
@@ -37,7 +37,7 @@ column is \code{"PASS"}.}
 \code{R > 9}, approximating PCAWG indel calling.}
 }
 \value{
-A single-column numeric matrix with catalog attributes (see
+A single-column numeric matrix with spectrum attributes (see
 \code{\link[=as_catalog]{as_catalog()}}).
 }
 \description{
@@ -90,7 +90,7 @@ commas in \code{ALT}, as in \code{REF = "G"}, \code{ALT = "GC,GT"} for the two
 insertions above. \code{\link[=split_vcf]{split_vcf()}} and
 \code{\link[=check_and_remove_discarded_variants]{check_and_remove_discarded_variants()}}, which \code{\link[=annotate_id_vcf]{annotate_id_vcf()}} calls,
 split such a row into one row per allele, so both ways of writing the
-two variants give the same catalog.
+two variants give the same spectrum.
 
 A row with several alleles has one \code{REF} for all of them, long enough
 for its longest deletion. A shorter deletion or an insertion on the same

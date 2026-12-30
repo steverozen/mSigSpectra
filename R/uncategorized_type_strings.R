@@ -1,7 +1,7 @@
 # Sentinel class strings that categorize_1_justified_indel() and the
 # gen_*_type_string() functions return in place of a real category, for a
 # variant they cannot classify. They are deliberately not in
-# catalog_row_order(), so a catalog must exclude them, but it must also report
+# catalog_row_order(), so a spectrum must exclude them, but it must also report
 # how many it excluded rather than letting them vanish in a join
 # (Steve, 2026-12-28).
 .uncategorized_pattern <-

@@ -81,7 +81,7 @@ test_that("write_catalog errors on SigProfiler / COSMIC formats (not yet impleme
                "not yet implemented")
 })
 
-test_that("read_catalog errors on an incompatible catalog file", {
+test_that("read_catalog errors on an incompatible spectrum file", {
   tmp <- tempfile(fileext = ".csv")
   on.exit(unlink(tmp))
   writeLines(c("foo,bar,s1", "x,y,1"), tmp)

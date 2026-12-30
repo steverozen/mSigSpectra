@@ -22,21 +22,21 @@ annotator. Must contain a \verb{seq.<N>bases} column; for
 \item{type}{One of \code{"SBS96"}, \code{"SBS192"}, \code{"SBS1536"}.}
 
 \item{ref_genome}{Optional BSgenome object or alias; recorded on the
-output catalog.}
+output spectrum.}
 
 \item{region}{One of \code{"genome"}, \code{"exome"}, \code{"transcript"},
 \code{"unknown"}.}
 
-\item{sample_name}{Column name for the single-sample catalog matrix.}
+\item{sample_name}{Column name for the single-sample spectrum matrix.}
 }
 \value{
-A single-column numeric matrix with catalog attributes (see
+A single-column numeric matrix with spectrum attributes (see
 \code{\link[=as_catalog]{as_catalog()}}).
 }
 \description{
-Returns a single catalog matrix of the requested \code{type}. Intermediate
+Returns a single spectrum matrix of the requested \code{type}. Intermediate
 matrices for the other SBS resolutions are still computed (cheap) but
-not returned, keeping the public API focused on "one call, one catalog
+not returned, keeping the public API focused on "one call, one spectrum
 type".
 }
 \section{Two substitutions at one position}{

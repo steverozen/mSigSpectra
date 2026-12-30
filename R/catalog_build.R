@@ -13,7 +13,7 @@ unpack_annotated_vcf <- function(x) {
 }
 
 # -----------------------------------------------------------------------------
-# DBS catalog builder
+# DBS spectrum builder
 # -----------------------------------------------------------------------------
 
 #' Build a DBS mutational-spectrum catalog from an annotated DBS VCF
@@ -25,12 +25,12 @@ unpack_annotated_vcf <- function(x) {
 #'   requires `trans.strand` / `bothstrand`.
 #' @param type One of `"DBS78"`, `"DBS136"`, `"DBS144"`.
 #' @param ref_genome Optional BSgenome object or alias; recorded on the
-#'   output catalog.
+#'   output spectrum.
 #' @param region One of `"genome"`, `"exome"`, `"transcript"`,
 #'   `"unknown"`.
-#' @param sample_name Column name for the single-sample catalog matrix.
+#' @param sample_name Column name for the single-sample spectrum matrix.
 #'
-#' @return A single-column numeric matrix with catalog attributes (see
+#' @return A single-column numeric matrix with spectrum attributes (see
 #'   [as_catalog()]).
 #'
 #' @export
@@ -138,7 +138,7 @@ empty_dbs_catalog <- function(type, ref_genome, region, sample_name) {
 }
 
 # -----------------------------------------------------------------------------
-# ID catalog builder
+# ID spectrum builder
 # -----------------------------------------------------------------------------
 
 #' Build an ID (indel) mutational-spectrum catalog from an annotated ID VCF
@@ -153,10 +153,10 @@ empty_dbs_catalog <- function(type, ref_genome, region, sample_name) {
 #'   Must contain the categorization column corresponding to `type`.
 #' @param type One of `"ID83"`, `"ID89"`, `"ID476"`.
 #' @param ref_genome Optional BSgenome object or alias; recorded on the
-#'   output catalog.
+#'   output spectrum.
 #' @param region One of `"genome"`, `"exome"`, `"transcript"`,
 #'   `"unknown"`.
-#' @param sample_name Column name for the single-sample catalog matrix.
+#' @param sample_name Column name for the single-sample spectrum matrix.
 #' @param FILTER_PASS If `TRUE`, retain only rows where the VCF `FILTER`
 #'   column is `"PASS"`.
 #' @param clip_le_9 If `TRUE`, drop variants with repeat count
@@ -203,7 +203,7 @@ empty_dbs_catalog <- function(type, ref_genome, region, sample_name) {
 #' insertions above. [split_vcf()] and
 #' [check_and_remove_discarded_variants()], which [annotate_id_vcf()] calls,
 #' split such a row into one row per allele, so both ways of writing the
-#' two variants give the same catalog.
+#' two variants give the same spectrum.
 #'
 #' A row with several alleles has one `REF` for all of them, long enough
 #' for its longest deletion. A shorter deletion or an insertion on the same
@@ -269,7 +269,7 @@ empty_dbs_catalog <- function(type, ref_genome, region, sample_name) {
 #'   metastatic solid tumours. *Nature* 575, 210-216.
 #'   \doi{10.1038/s41586-019-1689-y}.
 #'
-#' @return A single-column numeric matrix with catalog attributes (see
+#' @return A single-column numeric matrix with spectrum attributes (see
 #'   [as_catalog()]).
 #'
 #' @export
@@ -319,9 +319,9 @@ vcf_to_id_catalog <- function(annotated_vcf,
 
 #' Build an SBS mutational-spectrum catalog from an annotated SBS VCF
 #'
-#' Returns a single catalog matrix of the requested `type`. Intermediate
+#' Returns a single spectrum matrix of the requested `type`. Intermediate
 #' matrices for the other SBS resolutions are still computed (cheap) but
-#' not returned, keeping the public API focused on "one call, one catalog
+#' not returned, keeping the public API focused on "one call, one spectrum
 #' type".
 #'
 #' @param annotated_vcf An SBS VCF annotated by
@@ -331,10 +331,10 @@ vcf_to_id_catalog <- function(annotated_vcf,
 #'   `type = "SBS192"` also requires `trans.strand` / `bothstrand`.
 #' @param type One of `"SBS96"`, `"SBS192"`, `"SBS1536"`.
 #' @param ref_genome Optional BSgenome object or alias; recorded on the
-#'   output catalog.
+#'   output spectrum.
 #' @param region One of `"genome"`, `"exome"`, `"transcript"`,
 #'   `"unknown"`.
-#' @param sample_name Column name for the single-sample catalog matrix.
+#' @param sample_name Column name for the single-sample spectrum matrix.
 #'
 #' @section Two substitutions at one position:
 #' A tumor can have two different substitutions at one position, for
@@ -364,7 +364,7 @@ vcf_to_id_catalog <- function(annotated_vcf,
 #'   Consortium (2020). Pan-cancer analysis of whole genomes. *Nature* 578,
 #'   82-93. \doi{10.1038/s41586-020-1969-6}.
 #'
-#' @return A single-column numeric matrix with catalog attributes (see
+#' @return A single-column numeric matrix with spectrum attributes (see
 #'   [as_catalog()]).
 #'
 #' @export

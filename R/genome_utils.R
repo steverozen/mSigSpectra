@@ -62,22 +62,22 @@ stop_if_region_illegal <- function(region) {
   invisible(NULL)
 }
 
-#' Validate a `region` argument for catalog types that require transcript strand
+#' Validate a `region` argument for spectrum types that need transcript strand
 #'
-#' SBS192, DBS144 and similar stranded catalogs cannot be built from
+#' SBS192, DBS144 and similar stranded spectra cannot be built from
 #' `region = "genome"`, since variants outside transcripts have no strand.
 #'
 #' @param region Character string to check.
 #'
 #' @return `NULL`, invisibly. Called for its side effect of raising an
-#'   error when `region` is not legal for a stranded catalog.
+#'   error when `region` is not legal for a stranded spectrum.
 #'
 #' @keywords internal
 stop_if_transcribed_region_illegal <- function(region) {
   if (!region %in% c("transcript", "exome", "unknown")) {
     stop(
       "Require region to be one of transcript, exome, or unknown ",
-      "for stranded catalogs (SBS192, DBS144). Got ", region
+      "for stranded spectra (SBS192, DBS144). Got ", region
     )
   }
   invisible(NULL)

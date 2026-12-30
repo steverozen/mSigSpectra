@@ -2,7 +2,7 @@
 % Please edit documentation in R/check_type_strings.R
 \name{check_type_strings}
 \alias{check_type_strings}
-\title{Stop if class strings are not rows of the catalog row order}
+\title{Stop if class strings are not rows of the spectrum row order}
 \usage{
 check_type_strings(
   type_strings,
@@ -18,7 +18,7 @@ check_type_strings(
 \item{type_strings}{Character vector of class strings from the input, such
 as a \code{Koh_476}, \code{Koh_89} or \code{COSMIC_83} column.}
 
-\item{row_order}{Character vector of the catalog's canonical class strings,
+\item{row_order}{Character vector of the spectrum's canonical class strings,
 from \code{\link{catalog_row_order}}.}
 
 \item{column_name}{Name of the column holding \code{type_strings}, used in
@@ -40,6 +40,6 @@ message.}
 Invisibly \code{TRUE}. Called for the error it raises.
 }
 \description{
-Stop if class strings are not rows of the catalog row order
+Stop if class strings are not rows of the spectrum row order
 }
 \keyword{internal}

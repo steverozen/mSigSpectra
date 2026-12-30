@@ -2,7 +2,7 @@
 % Please edit documentation in R/catalog_attr.R
 \name{infer_catalog_type}
 \alias{infer_catalog_type}
-\title{Infer catalog type from the number of rows of a matrix}
+\title{Infer spectrum type from the number of rows of a matrix}
 \usage{
 infer_catalog_type(n_rows)
 }
@@ -11,9 +11,9 @@ infer_catalog_type(n_rows)
 }
 \value{
 A type identifier (e.g. \code{"SBS96"}, \code{"DBS78"}, \code{"ID83"}). Errors
-if \code{n_rows} does not correspond to a supported catalog type.
+if \code{n_rows} does not correspond to a supported spectrum type.
 }
 \description{
-Infer catalog type from the number of rows of a matrix
+Infer spectrum type from the number of rows of a matrix
 }
 \keyword{internal}

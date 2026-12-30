@@ -51,6 +51,6 @@ Rows that share \code{CHROM} and \code{POS} but differ in \code{REF} or
 lists the positions. See the section "Two variants at one position" in
 \code{\link{vcf_to_id_catalog}}. Before version 0.1.4 this function kept
 one row per \code{CHROM} and \code{POS}, so the second indel at a position
-was left out of the catalog.
+was left out of the spectrum.
 }
 \keyword{internal}

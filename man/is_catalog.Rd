@@ -2,7 +2,7 @@
 % Please edit documentation in R/catalog_attr.R
 \name{is_catalog}
 \alias{is_catalog}
-\title{Check whether an object looks like an mSigSpectra catalog}
+\title{Check whether an object looks like a matrix of spectra or signatures}
 \usage{
 is_catalog(x)
 }
@@ -11,11 +11,11 @@ is_catalog(x)
 }
 \value{
 A single logical value: \code{TRUE} if \code{x} is a numeric matrix
-carrying the catalog attributes with the canonical row names for
+carrying the spectrum attributes with the canonical row names for
 its \code{type}, otherwise \code{FALSE}.
 }
 \description{
-Returns \code{TRUE} if \code{x} is a numeric matrix with the five catalog
+Returns \code{TRUE} if \code{x} is a numeric matrix with the five spectrum
 attributes (\code{type}, \code{counts_or_density}, \code{ref_genome}, \code{region},
 \code{abundance}) and canonical rownames for its type.
 }

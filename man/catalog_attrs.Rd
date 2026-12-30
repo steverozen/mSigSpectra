@@ -2,17 +2,17 @@
 % Please edit documentation in R/catalog_attr.R
 \name{catalog_attrs}
 \alias{catalog_attrs}
-\title{Report the attributes of an mSigSpectra catalog}
+\title{Report the attributes of a matrix of spectra or signatures}
 \usage{
 catalog_attrs(x)
 }
 \arguments{
-\item{x}{A catalog.}
+\item{x}{A spectrum.}
 }
 \value{
 A named list with elements \code{type}, \code{counts_or_density},
 \code{ref_genome}, \code{region}, \code{abundance}.
 }
 \description{
-Report the attributes of an mSigSpectra catalog
+Report the attributes of a matrix of spectra or signatures
 }

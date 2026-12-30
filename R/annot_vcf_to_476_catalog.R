@@ -1,4 +1,4 @@
-#' Convert an annotated indel VCF to a Koh 476-category catalog
+#' Convert an annotated indel VCF to a Koh 476-category spectrum
 #'
 #' @description Take an annotated indel VCF data frame (with columns
 #'   \code{Koh_476} and \code{R} as produced by indel classification
@@ -55,7 +55,7 @@
 #'   category) and integer mutation counts. Row names are the Koh 476
 #'   category strings; the column name is \code{sample_id}.
 #'
-#'   Two attributes record what the catalog excluded:
+#'   Two attributes record what the spectrum excluded:
 #'   \code{n_uncategorized}, the number of variants dropped because the
 #'   categorizer could not classify them, and \code{uncategorized_types}, the
 #'   distinct sentinel class strings they carried, such as
@@ -107,7 +107,7 @@ annot_vcf_to_476_catalog <- function(
   # This used to rewrite single-base class strings such as "A[Ins(T):R9]G" to
   # "A[Ins(T):R(9,)]G" in place. That correction was incomplete and silent: it
   # matched only Del(T), Del(C), Ins(C) and Ins(T), so closed-interval strings
-  # such as "Del2:U1:R(5,9)" reached the join below, matched no catalog row,
+  # such as "Del2:U1:R(5,9)" reached the join below, matched no spectrum row,
   # and were discarded with no warning and no count. On PCAWG breast that lost
   # 2.41% of the variants, concentrated in the multi-base repeat channels
   # (Steve, 2026-12-28). gen_476_type_string() with open_interval_format = TRUE
@@ -117,7 +117,7 @@ annot_vcf_to_476_catalog <- function(
   # patching part of it: convert the strings with
   # change_476_type_ids_to_open_intervals(), or re-annotate the VCF.
   # Variants the categorizer could not classify carry a sentinel string such
-  # as "Context_too_short". Those are excluded from the catalog by design, but
+  # as "Context_too_short". Those are excluded from the spectrum by design, but
   # count them and say so, rather than letting the join below discard them in
   # silence.
   uncat <- is_uncategorized_type(dt$Koh_476)
@@ -125,7 +125,7 @@ annot_vcf_to_476_catalog <- function(
   if (n_uncat > 0L) {
     uncat_types <- unique(dt$Koh_476[uncat])
     message(
-      "excluding ", n_uncat, " uncategorized variant(s) from the catalog for ",
+      "excluding ", n_uncat, " uncategorized variant(s) from the spectrum for ",
       sample_id, ": ",
       paste(uncat_types, collapse = "; ")
     )
@@ -135,7 +135,7 @@ annot_vcf_to_476_catalog <- function(
     return(zero_catalog())
   }
 
-  # Every remaining class string must be one the catalog has a row for. A
+  # Every remaining class string must be one the spectrum has a row for. A
   # string outside catalog_row_order()$ID476 means the input was annotated by
   # older code or under the closed-interval convention ("R(5,9)" rather than
   # "R(5,)"). The join below would discard it with no warning and no count,
@@ -198,9 +198,9 @@ annot_vcf_to_476_catalog <- function(
   data.table::setnafill(almost, fill = 0L, cols = "N")
 
   # The line above is a right join on all_cats, so a count whose Koh_476 is
-  # absent from the catalog row order is dropped from the result rather than
+  # absent from the spectrum row order is dropped from the result rather than
   # reported. The stopifnot on the class strings should already have caught
-  # that, but assert the arithmetic too: the catalog must account for every
+  # that, but assert the arithmetic too: the spectrum must account for every
   # variant that survived filtering.
   dropped_by_join <- sum(compacted_vcf$N) - sum(almost$N)
   do.call(

@@ -19,14 +19,14 @@ as_catalog(
 numeric vector (converted to a one-column matrix with the vector names
 as rownames).}
 
-\item{type}{Optional catalog type identifier (\code{"SBS96"}, \code{"DBS78"},
+\item{type}{Optional spectrum type identifier (\code{"SBS96"}, \code{"DBS78"},
 \code{"ID83"}, etc.). Inferred from \code{nrow(x)} if \code{NULL}.}
 
 \item{ref_genome}{Optional BSgenome object or alias; recorded as an
 attribute and used for abundance lookup.}
 
 \item{region}{One of \code{"genome"}, \code{"exome"}, \code{"transcript"},
-\code{"unknown"}. For stranded catalogs (\code{SBS192}, \code{DBS144}) \code{"genome"} is
+\code{"unknown"}. For stranded spectra (\code{SBS192}, \code{DBS144}) \code{"genome"} is
 silently promoted to \code{"transcript"}.}
 
 \item{abundance}{Optional named numeric vector of k-mer counts. If
@@ -37,7 +37,7 @@ and \code{region}.}
 \code{"counts.signature"}, \code{"density.signature"}.}
 
 \item{infer_rownames}{If \code{TRUE} and \code{x} has no rownames, the canonical
-rownames for the catalog type are attached (\strong{assuming the row order
+rownames for the spectrum type are attached (\strong{assuming the row order
 is already correct}). If \code{FALSE}, \code{x} must already have the canonical
 rownames.}
 }
@@ -45,10 +45,10 @@ rownames.}
 \code{x} as a numeric matrix with attributes set.
 }
 \description{
-Attaches the standard catalog attributes (\code{type}, \code{counts_or_density},
+Attaches the standard spectrum attributes (\code{type}, \code{counts_or_density},
 \code{ref_genome}, \code{region}, \code{abundance}) to \code{x} and returns it. \strong{No S3
-class is set} — mSigSpectra catalogs are plain matrices with
-attributes; functions key off \code{attr(x, "type")} via explicit checks.
+class is set}. Spectra are plain matrices with attributes, and
+functions key off \code{attr(x, "type")} via explicit checks.
 }
 \examples{
 m <- matrix(

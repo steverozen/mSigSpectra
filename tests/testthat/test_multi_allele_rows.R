@@ -1,6 +1,6 @@
 # A VCF can write two ALT alleles at one position in two ways: on one row,
 # with ALT = "A,C", or on two rows. Both describe the same calls, so both
-# must give the same variants and the same catalogs (Steve, 2026-12-28).
+# must give the same variants and the same spectra (Steve, 2026-12-28).
 # Before 0.1.4 a row with ALT = "A,C" was discarded, and two indel rows with
 # the same CHROM, POS and REF but different ALT were both discarded.
 
@@ -94,7 +94,7 @@ test_that("two rows with one CHROM, POS and REF but different ALT are kept", {
   expect_null(out$discarded.variants)
 })
 
-test_that("two insertions at one position are both in the indel catalogs", {
+test_that("two insertions at one position are both in the indel spectra", {
   skip_if("" == system.file(package = "BSgenome.Hsapiens.1000genomes.hs37d5"))
   two_rows <- data.frame(
     CHROM = c("7", "7"), POS = c(122618109L, 122618109L),
@@ -142,7 +142,7 @@ test_that("the indel annotator keeps the indel allele of a mixed row", {
   }
 })
 
-test_that("two substitutions on one row are both in the SBS catalog", {
+test_that("two substitutions on one row are both in the SBS spectrum", {
   skip_if("" == system.file(package = "BSgenome.Hsapiens.1000genomes.hs37d5"))
   g <- normalize_genome_arg("GRCh37")
   ref <- as.character(BSgenome::getSeq(g, "1", start = 1000200L, end = 1000200L))

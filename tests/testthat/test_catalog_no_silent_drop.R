@@ -1,10 +1,10 @@
-# Regression tests for the silent drop fixed on 2026-12-28. The catalog
+# Regression tests for the silent drop fixed on 2026-12-28. The spectrum
 # builders joined their tallies against catalog_row_order(), which keeps only
 # the canonical rows, so a count whose class string was spelled under the
 # closed-interval convention was discarded with no warning and no count. On
-# PCAWG breast that lost 2.41% of the variants in the 476 catalog and 0.57% in
-# the 89 catalog, concentrated in the repeat channels, and nothing in the test
-# suite asserted a catalog total, which is why it reached CRAN in 0.1.3.
+# PCAWG breast that lost 2.41% of the variants in the 476 spectrum and 0.57% in
+# the 89 spectrum, concentrated in the repeat channels, and nothing in the test
+# suite asserted a spectrum total, which is why it reached CRAN in 0.1.3.
 
 make_annot_df <- function(type_strings, column, n = length(type_strings)) {
   df <- data.frame(
@@ -20,7 +20,7 @@ make_annot_df <- function(type_strings, column, n = length(type_strings)) {
   df
 }
 
-test_that("a catalog accounts for every variant it was given", {
+test_that("a spectrum accounts for every variant it was given", {
   for (spec in list(
     list(f = annot_vcf_to_476_catalog, col = "Koh_476", ro = "ID476"),
     list(f = annot_vcf_to_89_catalog,  col = "Koh_89",  ro = "ID89"),
@@ -145,7 +145,7 @@ test_that("a single-base A or G insertion errors rather than misclassifying", {
 test_that("the real pipeline emits only canonical class strings", {
   # End to end on the packaged Reijns VCFs, which is the check that would have
   # caught the silent drop: every class string the annotator produces must be
-  # a row of the matching catalog row order, apart from the sentinels for
+  # a row of the matching spectrum row order, apart from the sentinels for
   # variants it could not categorize.
   vcf_files <- list.files(
     system.file("reijns_cell_data", package = "mSigSpectra"),
@@ -176,7 +176,7 @@ test_that("the real pipeline emits only canonical class strings", {
 test_that("the three classifications of one sample have equal totals", {
   # They partition the same variants, so their totals must agree. They did
   # not before 2026-12-28: on PCAWG breast SP124207 the 476, 89 and 83
-  # catalogs gave 832, 836 and 848.
+  # spectra gave 832, 836 and 848.
   vcf_files <- list.files(
     system.file("reijns_cell_data", package = "mSigSpectra"),
     pattern = "\\.vcf$", full.names = TRUE
@@ -206,7 +206,7 @@ test_that("the three classifications of one sample have equal totals", {
 
 test_that("FILTER_PASS = TRUE warns when no row has FILTER == PASS", {
   # PCAWG consensus VCFs write "." for every variant, so the default setting
-  # silently returned an empty catalog for them.
+  # silently returned an empty spectrum for them.
   rows <- utils::head(catalog_row_order()$ID476, 5)
   df <- make_annot_df(rows, "Koh_476")
   df$FILTER <- "."
@@ -224,7 +224,7 @@ test_that("FILTER_PASS = TRUE warns when no row has FILTER == PASS", {
   )
 })
 
-test_that("the catalog records how many variants it could not categorize", {
+test_that("the spectrum records how many variants it could not categorize", {
   rows <- utils::head(catalog_row_order()$ID476, 5)
   df <- make_annot_df(c(rows, "Context_too_short", "Context_too_short"),
                       "Koh_476")
@@ -247,7 +247,7 @@ test_that("the attributes are set even when nothing was excluded", {
   expect_equal(attr(cat_out, "uncategorized_types"), character(0))
 })
 
-test_that("the attributes are set on an empty catalog too", {
+test_that("the attributes are set on an empty spectrum too", {
   df <- make_annot_df(utils::head(catalog_row_order()$ID476, 3), "Koh_476")
   df$FILTER <- "."
   cat_out <- suppressWarnings(
@@ -279,7 +279,7 @@ test_that("a single-base indel of N is uncategorized in all three schemes", {
   # PCAWG SP125705 has three rows with ALT = "AN" or "TN", an inserted base
   # that the caller could not determine. The 89-type and 476-type classifiers
   # returned the sentinel "Cannot categorize indel of N", but the 83-type
-  # classifier returned "INS:N:1:0", which is not a catalog row, so
+  # classifier returned "INS:N:1:0", which is not a spectrum row, so
   # vcf_to_id_catalog(type = "ID83") stopped with an error for that tumor
   # (found 2026-12-29).
   for (ins_or_del in c("i", "d")) {
@@ -298,7 +298,7 @@ test_that("a single-base indel of N is uncategorized in all three schemes", {
   )
 })
 
-test_that("a VCF with an inserted N still gives all three ID catalogs", {
+test_that("a VCF with an inserted N still gives all three ID spectra", {
   skip_if("" == system.file(package = "BSgenome.Hsapiens.1000genomes.hs37d5"))
   # Row 1 is the PCAWG SP125705 row. Row 2 is an insertion of C after
   # 7:122618109 from the 560 breast cancer genomes.

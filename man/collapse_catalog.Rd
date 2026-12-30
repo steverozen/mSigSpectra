@@ -2,17 +2,17 @@
 % Please edit documentation in R/catalog_transform.R
 \name{collapse_catalog}
 \alias{collapse_catalog}
-\title{Collapse a higher-resolution catalog to a lower-resolution one}
+\title{Collapse a higher-resolution spectrum to a lower-resolution one}
 \usage{
 collapse_catalog(catalog, to = c("SBS96", "DBS78"))
 }
 \arguments{
-\item{catalog}{An mSigSpectra catalog.}
+\item{catalog}{A matrix of spectra or signatures.}
 
-\item{to}{Target catalog type (\code{"SBS96"}, \code{"DBS78"}).}
+\item{to}{Target spectrum type (\code{"SBS96"}, \code{"DBS78"}).}
 }
 \value{
-A new catalog with the collapsed rows.
+A new spectrum with the collapsed rows.
 }
 \description{
 Supports:

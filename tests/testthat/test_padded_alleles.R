@@ -137,7 +137,7 @@ test_that("a padded indel is annotated and counted as its short form is", {
   }
 })
 
-test_that("a padded substitution is in the SBS catalog", {
+test_that("a padded substitution is in the SBS spectrum", {
   skip_if("" == system.file(package = "BSgenome.Hsapiens.1000genomes.hs37d5"))
   g <- normalize_genome_arg("GRCh37")
   pos <- 100000000L

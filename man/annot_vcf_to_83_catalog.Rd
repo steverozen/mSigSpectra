@@ -2,7 +2,7 @@
 % Please edit documentation in R/annot_vcf_to_83_catalog.R
 \name{annot_vcf_to_83_catalog}
 \alias{annot_vcf_to_83_catalog}
-\title{Convert an annotated indel VCF to a COSMIC 83-category catalog}
+\title{Convert an annotated indel VCF to a COSMIC 83-category spectrum}
 \usage{
 annot_vcf_to_83_catalog(
   annot_vcf,
@@ -44,7 +44,7 @@ A single-column data frame with 83 rows (one per COSMIC ID
 category) and integer mutation counts. Row names are the COSMIC 83
 category strings; the column name is \code{sample_id}.
 
-Two attributes record what the catalog excluded:
+Two attributes record what the spectrum excluded:
 \code{n_uncategorized}, the number of variants dropped because the
 categorizer could not classify them, and \code{uncategorized_types}, the
 distinct sentinel class strings they carried, such as

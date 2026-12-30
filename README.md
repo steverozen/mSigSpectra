@@ -5,7 +5,7 @@ Build mutational-spectrum catalogs from VCF files.
 mSigSpectra is the **lean, variant-caller-agnostic successor to
 [ICAMS](https://github.com/steverozen/ICAMS)** — it keeps the numerical
 core (VCF reading, annotation, indel justification, and SBS / DBS / ID
-catalog construction) and drops everything else. **Plotting is now handled
+spectrum construction) and drops everything else. **Plotting is now handled
 by the separate [`mSigPlot`](https://github.com/steverozen/mSigPlot)
 package.** Shiny, PDF / zip reporting, and per-caller VAF extraction are
 intentionally out of scope.
@@ -25,7 +25,7 @@ read_vcf()  →  split_vcf()  →  annotate_vcf()  →  vcf_to_catalog()
   (`GenomicRanges::findOverlaps` against shipped GENCODE tables), and —
   for indels — left-justifies and categorizes them
   (COSMIC-83 / Koh-89 / Koh-476).
-* `vcf_to_catalog()` — produces a single catalog of any of these types:
+* `vcf_to_catalog()` produces a single spectrum of one of these types:
   `SBS96`, `SBS192`, `SBS1536`, `DBS78`, `DBS136`, `DBS144`, `ID83`,
   `ID89`, `ID166`, `ID476`.
 
@@ -75,7 +75,7 @@ plot_SBS96(sbs96)
 ```
 
 See [`vignettes/mSigSpectra.Rmd`](vignettes/mSigSpectra.Rmd) for a full
-walk-through that reads a real VCF, generates SBS / DBS / ID catalogs,
+walk-through that reads a real VCF, generates SBS / DBS / ID spectra,
 writes them to disk, and plots each one with mSigPlot.
 
 A VCF can be passed to these functions as a `data.frame`, a `data.table` or
@@ -95,8 +95,8 @@ the caller unchanged, and returns its VCF tables as `data.table`s.
 | `ReadCatalog()` / `WriteCatalog()` | `read_catalog()` / `write_catalog()`                 |
 | `PlotCatalog()`                    | (now in `mSigPlot::plot_SBS96()` etc.)               |
 
-UpperCamelCase is gone. S3 catalog classes (`SBS96Catalog`,
-`IndelCatalog`, …) are gone — catalogs are plain matrices with
+UpperCamelCase is gone. S3 spectrum classes (`SBS96Catalog`,
+`IndelCatalog`, …) are gone. Spectra are plain matrices with
 attributes. The `variant.caller` argument and the per-caller VAF
 extractors (`GetStrelkaVAF`, `GetMutectVAF`, etc.) are gone.
 
@@ -123,7 +123,7 @@ A site with two or more alternative alleles can be written as one VCF row
 with comma-separated alleles in `ALT` (`A → G,T`), or as one row per
 allele at the same `(CHROM, POS)`, which is what `bcftools norm -m -`
 produces. The two forms describe the same calls, and mSigSpectra counts
-every allele in both, so they give the same catalogs:
+every allele in both, so they give the same spectra:
 
 * **One row with several alleles.** `split_vcf()` and
   `check_and_remove_discarded_variants()` split the row into one row per
@@ -241,7 +241,7 @@ mSigSpectra:
   `check_and_remove_discarded_variants()` as "Variant involves three or
   more nucleotides", and classified into `split_vcf()$discarded` by the
   `split_vcf()` path. If you have a curated convention for these, apply
-  it before catalog construction.
+  it before spectrum construction.
 
 ### 4. Invalid DBSs sharing a base
 
@@ -262,7 +262,7 @@ context contains `N` and warns.
 
 An indel of one undetermined base, such as `REF = "A"`, `ALT = "AN"`, is
 annotated, with the class `Cannot categorize indel of N` in all three indel
-schemes. `vcf_to_id_catalog()` leaves it out of the catalog and says so in a
+schemes. `vcf_to_id_catalog()` leaves it out of the spectrum and says so in a
 message.
 
 ### 6. FILTER conventions vary by caller
@@ -328,7 +328,7 @@ vcf <- read_vcf(file, filter = "PASS")
 clean <- check_and_remove_discarded_variants(vcf, name_of_vcf = file)
 parts <- split_vcf(clean$df, name_of_vcf = file)
 # Inspect clean$discarded.variants and parts$discarded for anything you
-# want to recover or re-encode before the annotate / catalog step.
+# want to recover or re-encode before the annotate / spectrum step.
 ```
 
 ## Status
@@ -336,12 +336,12 @@ parts <- split_vcf(clean$df, name_of_vcf = file)
 * Version 0.0.1.
 * `R CMD check`: 0 errors, 0 warnings.
 * 235 testthat assertions across 13 test files.
-* SBS96 catalog construction is bit-exact against ICAMS for Mutect VCFs;
-  diverges from ICAMS's Strelka path by the documented
+* SBS96 spectrum construction is bit-exact against ICAMS for Mutect VCFs.
+  It diverges from ICAMS's Strelka path by the documented
   no-adjacency-merge design choice.
-* DBS catalog construction passes structural / shape tests; full numeric
-  parity vs ICAMS not yet verified (planned).
-* ID83 / ID89 / ID476 catalogs are wired through end-to-end on real
+* DBS spectrum construction passes structural / shape tests. Full numeric
+  parity vs ICAMS is not yet verified (planned).
+* ID83 / ID89 / ID476 spectra are wired through end-to-end on real
   Strelka ID VCFs.
 * `transform_catalog()` (counts ↔ density) and `collapse_catalog()`
   (SBS1536 → SBS96, SBS192 → SBS96, DBS144 → DBS78) implemented.

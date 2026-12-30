@@ -31,6 +31,10 @@ It is mainly a bug-fix release.
 * Every exported function that takes a VCF as a table now converts it to a
   `data.table` first, so a `data.frame`, a `data.table` and a tibble give
   the same results.
+* `annotate_sbs_or_dbs_vcf()` no longer stops with an error for a
+  substitution on the mitochondrial chromosome or on an unplaced contig, or
+  for a substitution at the end of a chromosome. It returns such a row in
+  `discarded.variants` with a reason.
 * `vcf_to_id_catalog(type = "ID83")` no longer stops with an error for an
   indel of the undetermined base `N`. `annotate_id_vcf()` now discards an
   indel whose inserted or deleted bases include such a base, with a

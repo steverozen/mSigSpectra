@@ -81,6 +81,20 @@
   `GL000220.1`. Such variants are discarded with a recorded reason, as was
   intended. The error was in `check_and_remove_discarded_variants()`.
 
+* `annotate_sbs_or_dbs_vcf()` no longer stops with an error when the VCF
+  has a substitution on the mitochondrial chromosome or on an unplaced
+  sequence. It removes such rows with a warning and returns them in
+  `discarded.variants`, as `annotate_id_vcf()` does for indels. Previously
+  `discarded.variants` was always `NULL`, and the rows had to be removed
+  with `check_and_remove_discarded_variants()` first.
+
+* `annotate_sbs_or_dbs_vcf()` no longer stops with an error when a
+  substitution is within `seq_context_width` bases (10 unless changed) of
+  the first or last base of its chromosome, so that its sequence context
+  does not fit. The row is returned in `discarded.variants` with the reason
+  `"Sequence context extends beyond the end of the chromosome"`, and the
+  other substitutions are annotated.
+
 * `annotate_id_vcf()` gives an accurate reason when it rejects an indel
   whose `REF` and `ALT` share the first base but both have more than one
   base, such as `REF = "ACG"`, `ALT = "ATTTT"`: `"Complex indel: shorter
@@ -110,13 +124,13 @@
 * `vcf_to_sbs_catalog()` and `vcf_to_dbs_catalog()` no longer count a
   substitution once per transcript when they are given a plain `data.frame`
   or a tibble. `annotate_sbs_or_dbs_vcf()` writes one row per transcript, so
-  a substitution in two overlapping genes has two rows, and the builders
+  a substitution in two overlapping genes has two rows, and the two functions
   remove the extra rows with `unique(vcf, by = ...)`. For a table that is not
   a `data.table`, `unique()` ignores `by`, so the substitution was counted
   twice. On one whole genome this raised the SBS96 total from 7,913 to 8,012.
-  The counts were correct when the builders were given the return value of
+  The counts were correct when the two functions were given the return value of
   `annotate_sbs_or_dbs_vcf()` unchanged, which is a `data.table`. The
-  builders now convert their input to a `data.table`.
+  two functions now convert their input to a `data.table`.
 
 * `annotate_id_vcf()` no longer stops with an error when an indel is so close
   to the end of its chromosome that its sequence context does not fit. The

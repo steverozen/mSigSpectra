@@ -14,9 +14,10 @@ annotate_sbs_or_dbs_vcf(
 )
 }
 \arguments{
-\item{vcf}{A VCF as a \code{data.frame}, a \code{data.table} or a tibble, with \code{CHROM},
-\code{POS}, \code{REF}, \code{ALT} columns. It is converted to a
-\code{data.table}, and the table of the caller is not changed. For SBS, \code{REF} and \code{ALT} are single bases; for
+\item{vcf}{A VCF as a \code{data.frame}, a \code{data.table} or a tibble, with
+\code{CHROM}, \code{POS}, \code{REF}, \code{ALT} columns. It is converted to a
+\code{data.table}, and the table of the caller is not changed. For SBS,
+\code{REF} and \code{ALT} are single bases; for
 DBS, both are two bases.}
 
 \item{ref_genome}{A BSgenome object or a character alias accepted by
@@ -26,7 +27,7 @@ DBS, both are two bases.}
 the shipped table is used when available for \code{ref_genome}.}
 
 \item{seq_context_width}{Width (per side) of the flanking-sequence
-window (default 10 → 21-base window).}
+window. A width of 10 gives a window of 21 bases.}
 
 \item{name_of_vcf}{Optional VCF name used in warnings.}
 }
@@ -40,8 +41,11 @@ A list with:
 \strong{A variant in more than one transcript has one row per
 transcript}, so \code{annotated.vcf} can have more rows than \code{vcf} (see
 \code{\link[=add_transcript_strand]{add_transcript_strand()}}).
-\item \code{discarded.variants}: currently always \code{NULL} for this path
-(included for symmetry with \code{\link[=annotate_id_vcf]{annotate_id_vcf()}}).
+\item \code{discarded.variants}: the rows that were removed because of their
+chromosome name or because they are at the end of a chromosome, with
+the reason in the column \code{discarded.reason}, or \code{NULL} if every row
+was annotated. See the sections "Chromosome names" and "The ends of
+a chromosome".
 }
 }
 \description{
@@ -51,3 +55,27 @@ transcript-ranges table is available, transcript strand via
 DBS; DBS-specific validation (e.g. no \code{N} in the tetranucleotide
 context) happens downstream in \code{\link[=vcf_to_dbs_catalog]{vcf_to_dbs_catalog()}}.
 }
+\section{Chromosome names}{
+
+Substitutions on the mitochondrial chromosome and on unplaced,
+unlocalized, alternate and fix sequences are not annotated, as for
+indels. A row is removed, with a warning, when its \code{CHROM} contains
+\code{GL}, \code{KI}, \code{random}, \code{M}, \code{JH}, \code{fix} or \code{alt}, or starts with \code{Hs}, so
+\code{MT}, \code{chrM} and \code{GL000220.1} are removed. The removed rows are returned
+in \code{discarded.variants} with a reason such as
+\verb{Chromosome name contains "M"}. Before version 0.1.4 such a row stopped
+the function with an error, because those sequences are not in the
+transcript table. See the section "Chromosome names" in
+\code{\link[=annotate_id_vcf]{annotate_id_vcf()}} for the rules on the names that are left.
+}
+
+\section{The ends of a chromosome}{
+
+A substitution within \code{seq_context_width} bases of the first or the last
+base of its chromosome cannot be given its sequence context. It is
+removed and returned in \code{discarded.variants} with the reason
+\verb{Sequence context extends beyond the end of the chromosome}, as
+\code{\link[=annotate_id_vcf]{annotate_id_vcf()}} does for an indel. Before version 0.1.4 such a row
+stopped the function with an error.
+}
+

@@ -289,8 +289,9 @@ status string) explicitly.
 
 ### 7. Chromosome names
 
-**Mitochondrial and unplaced sequences are not annotated as indels.**
-`annotate_id_vcf()` and `check_and_remove_discarded_variants()` remove a
+**Mitochondrial and unplaced sequences are not annotated.**
+`annotate_id_vcf()`, `annotate_sbs_or_dbs_vcf()` and
+`check_and_remove_discarded_variants()` remove a
 row when its `CHROM` contains `GL`, `KI`, `random`, `M`, `JH`, `fix` or
 `alt`, or starts with `Hs`. The test is case sensitive and looks at part of
 the name, so all of these are removed:
@@ -308,7 +309,8 @@ The removed rows are returned in `discarded.variants` with a reason such as
 `BSgenome.Hsapiens.1000genomes.hs37d5` it also leaves the Epstein-Barr
 virus sequence `NC_007605` and the decoy sequence `hs37d5`, and an indel on
 one of them is annotated like the others. Remove those rows yourself if
-your VCFs have them.
+your VCFs have them. Before version 0.1.4 `annotate_sbs_or_dbs_vcf()` did
+not remove these rows and stopped with an error when the VCF had one.
 
 **`chr1` and `1` are both accepted.** The annotators add or remove a
 lowercase `chr` prefix when they look up the reference genome and the
@@ -333,6 +335,11 @@ runs past the first or last base of the chromosome, the indel is returned in
 `discarded.variants` with the reason `Sequence context extends beyond the
 end of the chromosome`. In GRCh37 this can happen at the end of chromosome
 17, which has no run of `N` there.
+
+`annotate_sbs_or_dbs_vcf()` does the same for a substitution within
+`seq_context_width` bases (10 unless changed) of the first or last base of
+its chromosome. Before version 0.1.4 such a row stopped the function with
+an error.
 
 ### Suggested defensive pipeline
 

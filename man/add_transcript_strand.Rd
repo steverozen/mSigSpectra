@@ -31,8 +31,9 @@ For each variant, finds the transcripts in \code{trans_ranges} that contain
 its \code{POS}, via \code{\link[GenomicRanges:findOverlaps]{GenomicRanges::findOverlaps()}} with \code{type = "within"},
 and appends columns \code{trans.start.pos}, \code{trans.end.pos}, \code{trans.strand},
 \code{trans.Ensembl.gene.ID}, \code{trans.gene.symbol}, plus \code{bothstrand} (TRUE if
-the variant falls in transcripts on both strands) and \code{count} (number of
-transcripts the variant falls in).
+the variant falls in transcripts on both strands) and \code{count} (the
+number of rows of the variant: the number of transcripts it falls in,
+or 1 when it is in none).
 }
 \details{
 \strong{A variant in more than one transcript gets one row per transcript}, so
@@ -68,6 +69,18 @@ calls this after left-aligning each indel, so \code{POS} is the context base
 of the left-aligned indel, and left-alignment can move \code{POS} across a
 transcript boundary. ICAMS has the same behavior. It is kept in this
 version for consistency and will be fixed in a later release.
+
+The chromosome names of \code{df} are matched to those of the transcript
+table with or without the prefix \code{chr}, and with \code{23} and \code{24} (human
+genome) or \code{20} and \code{21} (mouse genome) read as X and Y.
+
+This function does not remove rows. A chromosome that the transcript
+table does not have, such as the mitochondrial chromosome with the
+tables of the package, stops it with an error. So does a \code{df} that has
+two names of one chromosome, such as \code{23} and \code{X}. \code{\link[=annotate_id_vcf]{annotate_id_vcf()}}
+and \code{\link[=annotate_sbs_or_dbs_vcf]{annotate_sbs_or_dbs_vcf()}} remove the rows on such chromosomes
+before they call this function (see the section "Chromosome names" in
+\code{\link[=annotate_id_vcf]{annotate_id_vcf()}}).
 
 If \code{trans_ranges} is \code{NULL} and no shipped table is available for the
 given \code{ref_genome}, returns \code{df} as a \code{data.table} unchanged (no strand

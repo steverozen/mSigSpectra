@@ -13,7 +13,9 @@ annotate_id_vcf(
   suppress_discarded_variants_warnings = TRUE,
   explain_indels = 1,
   context_width_multiplier = 20L,
-  add_transcript_ranges = TRUE
+  add_transcript_ranges = TRUE,
+  not_in_genome = c("stop", "drop"),
+  not_in_transcripts = c("drop", "stop")
 )
 }
 \arguments{
@@ -27,9 +29,11 @@ of \code{CC}).}
 \item{ref_genome}{A BSgenome object or a character alias (e.g.
 \code{"GRCh37"}, \code{"GRCh38"}, \code{"mm10"}).}
 
-\item{trans_ranges}{Optional transcript-ranges \code{data.table}. If \code{NULL}
-and \code{add_transcript_ranges = TRUE}, the shipped table is used when
-available for \code{ref_genome}.}
+\item{trans_ranges}{Optional transcript-ranges \code{data.table}. If \code{NULL},
+the shipped table is used when available for \code{ref_genome}. The table
+gives the transcript columns when \code{add_transcript_ranges = TRUE}, and
+in every case the chromosomes for the second test of the section
+"Chromosome names".}
 
 \item{name_of_vcf}{Optional name for the VCF, used only in warning /
 error messages.}
@@ -46,6 +50,16 @@ flanking sequence (per side) is needed to categorize each indel.}
 
 \item{add_transcript_ranges}{If \code{TRUE}, annotate transcript strand when a
 transcript-ranges table is available.}
+
+\item{not_in_genome}{What to do with rows whose chromosome is not a
+sequence of \code{ref_genome}. \code{"stop"} stops with an error. \code{"drop"}
+removes the rows and returns them in \code{discarded.variants}. See the
+section "Chromosome names".}
+
+\item{not_in_transcripts}{What to do with rows whose chromosome is a
+sequence of \code{ref_genome} but is not in the transcript table. \code{"drop"}
+removes the rows and returns them in \code{discarded.variants}. \code{"stop"}
+stops with an error. See the section "Chromosome names".}
 }
 \value{
 A list with:
@@ -90,27 +104,69 @@ transcript-strand annotation and classification, use the left-justified
 }
 \section{Chromosome names}{
 
-Indels on the mitochondrial chromosome and on unplaced, unlocalized,
-alternate and fix sequences are not annotated. A row is removed when its
-\code{CHROM} contains \code{GL}, \code{KI}, \code{random}, \code{M}, \code{JH}, \code{fix} or \code{alt}, or
-starts with \code{Hs}. The test is case sensitive and looks at part of the
-name, so \code{MT}, \code{chrM}, \code{GL000220.1}, \code{chrUn_KI270742v1} and
-\code{chr1_KI270706v1_random} are all removed. The removed rows are returned
-in \code{discarded.variants} with a reason such as
-\verb{Chromosome name contains "M"}. For the three genomes that the package
-knows by name, this leaves the autosomes, X and Y, with one exception:
-the Epstein-Barr virus sequence \code{NC_007605} and the decoy sequence
-\code{hs37d5} of \code{BSgenome.Hsapiens.1000genomes.hs37d5} are not removed, and
-an indel on one of them is annotated like the others.
+Two tests are made on the chromosome of each row before the row is
+annotated.
+\enumerate{
+\item \strong{Is the chromosome a sequence of \code{ref_genome}?} If it is not,
+\code{not_in_genome} decides what happens. With \code{"stop"} the function
+stops with an error that names the chromosomes. A name that the
+genome does not have usually means that the wrong genome was given or
+that the names are written in another form. With \code{"drop"} the rows
+are removed. This is for a VCF with rows on sequences that the genome
+package lacks, such as \code{chrEBV} or the HLA sequences of some GRCh38
+alignments. Even with \code{"drop"} the function stops when the genome has
+none of the chromosomes of the VCF.
+\item \strong{Is the chromosome in the transcript table?} If it is not,
+\code{not_in_transcripts} decides. With \code{"drop"} the rows are removed, and
+with \code{"stop"} the function stops with an error. The transcript table
+is \code{trans_ranges}, or the table of the package for \code{ref_genome}. The
+test does not depend on \code{add_transcript_ranges}.
+}
 
-A name that is left has to be a sequence of \code{ref_genome}, with or without
-the prefix \code{chr}. The prefix does not have to be the same in the VCF and
-in the genome: \code{1} and \code{chr1} both work with a genome that uses either
-form, and \code{CHROM} is returned as it was given. Two things stop the
-function with an error. The first is a VCF that mixes the two forms, such
-as \code{chr1} and \code{2}. The second is a prefix that is not lowercase, such as
-\code{Chr1} or \code{CHR1}. For a human genome \code{23} and \code{24} are read as X and Y,
-and for a mouse genome \code{20} and \code{21}.
+The transcript tables of the package (\link{trans.ranges}) have the
+autosomes, X and Y. So for \code{"GRCh37"}, \code{"GRCh38"} and \code{"GRCm38"} the
+second test removes indels on the mitochondrial chromosome, on unplaced,
+unlocalized, alternate and fix sequences, and on the Epstein-Barr virus
+sequence \code{NC_007605} and the decoy sequence \code{hs37d5} of
+\code{BSgenome.Hsapiens.1000genomes.hs37d5}. The removed rows are returned in
+\code{discarded.variants} with the reason
+\verb{Chromosome is not in the reference genome} or
+\verb{Chromosome is not in the transcript table}. A warning is given when
+\code{suppress_discarded_variants_warnings} is \code{FALSE}.
+
+When there is no transcript table, only the first test is made. This is
+the case for a BSgenome object of a genome package other than the three
+above, unless \code{trans_ranges} is given. Indels on every sequence of the
+genome are then annotated, the mitochondrial chromosome included, and a
+message says so. Remove rows from the VCF beforehand to leave sequences
+out.
+
+A chromosome name of the VCF does not have to be written as the genome
+writes it. It is matched to a sequence of \code{ref_genome} as follows, and
+\code{CHROM} is returned as it was given.\tabular{lll}{
+   In the VCF \tab Matches in the genome \tab When \cr
+   \code{1}, \code{chr1} \tab \code{1} or \code{chr1}, whichever the genome has \tab always \cr
+   \code{23}, \code{chr23} \tab \code{X} or \code{chrX} \tab human genome \cr
+   \code{24}, \code{chr24} \tab \code{Y} or \code{chrY} \tab human genome \cr
+   \code{20}, \code{chr20} \tab \code{X} or \code{chrX} \tab mouse genome \cr
+   \code{21}, \code{chr21} \tab \code{Y} or \code{chrY} \tab mouse genome \cr
+   \code{M}, \code{MT}, \code{chrM}, \code{chrMT} \tab the mitochondrial sequence, under the name that the genome has for it \tab always \cr
+}
+
+
+An exact match is tried first, so \code{20} is chromosome 20 for a human
+genome and X only for a mouse genome. The match is case sensitive. A
+prefix that is not lowercase, such as \code{Chr1} or \code{CHR1}, is not matched,
+and the first test treats such a name as one that the genome does not
+have. Two kinds of VCF stop the function with an error: one that mixes
+names with and without the prefix, such as \code{chr1} and \code{2}, and one that
+has two names of one chromosome, such as \code{23} and \code{X}.
+
+Before version 0.1.4 the rows to remove were found with a list of name
+patterns, such as \code{M} and \code{GL}, and a row on \code{NC_007605} or \code{hs37d5}
+stopped the function with an error.
+\code{\link[=check_and_remove_discarded_variants]{check_and_remove_discarded_variants()}}, which is not given a reference
+genome, still uses that list.
 }
 
 \section{Rows that are not annotated}{
@@ -122,7 +178,8 @@ like \code{REF = "ACG"}, \code{ALT = "A"} and a plain insertion like \code{REF =
 \code{ALT = "ACC"}, so the shorter allele is the one base before the indel.
 The reasons are:
 \itemize{
-\item \verb{Chromosome name contains "..."}, described above.
+\item \verb{Chromosome is not in the reference genome} and
+\verb{Chromosome is not in the transcript table}, described above.
 \item \verb{Complex indel}: \code{REF} and \code{ALT} differ in length and in their first
 base, as in \code{REF = "AG"}, \code{ALT = "T"}.
 \item \verb{Complex indel: shorter allele has more than one base}: \code{REF} and

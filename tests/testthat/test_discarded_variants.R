@@ -182,17 +182,11 @@ test_that("an indel too close to the end of a chromosome is rejected with a reas
   ref_near_end <- as.character(BSgenome::getSeq(
     genome, GenomicRanges::GRanges("17", IRanges::IRanges(near_end, near_end))
   ))
-  # NC_007605 starts with A, C, G and T bases, where chromosomes 1 to 22
-  # start with N.
-  ref_near_start <- as.character(BSgenome::getSeq(
-    genome, GenomicRanges::GRanges("NC_007605", IRanges::IRanges(5L, 5L))
-  ))
   vcf <- data.frame(
-    CHROM = c("17", "NC_007605", "7"),
-    POS = c(near_end, 5L, 122618109L),
-    REF = c(ref_near_end, ref_near_start, "G"),
-    ALT = c(paste0(ref_near_end, strrep("TAGGGC", 6), "TAG"),
-            paste0(ref_near_start, "A"), "GC"),
+    CHROM = c("17", "7"),
+    POS = c(near_end, 122618109L),
+    REF = c(ref_near_end, "G"),
+    ALT = c(paste0(ref_near_end, strrep("TAGGGC", 6), "TAG"), "GC"),
     stringsAsFactors = FALSE
   )
   out <- suppressWarnings(suppressMessages(annotate_id_vcf(
@@ -200,10 +194,10 @@ test_that("an indel too close to the end of a chromosome is rejected with a reas
     add_transcript_ranges = FALSE
   )))
   expect_equal(out$annotated.vcf$CHROM, "7")
-  expect_equal(nrow(out$discarded.variants), 2L)
-  expect_setequal(out$discarded.variants$CHROM, c("17", "NC_007605"))
-  expect_true(all(
-    out$discarded.variants$discarded.reason ==
-      "Sequence context extends beyond the end of the chromosome"
-  ))
+  expect_equal(nrow(out$discarded.variants), 1L)
+  expect_equal(out$discarded.variants$CHROM, "17")
+  expect_equal(
+    out$discarded.variants$discarded.reason,
+    "Sequence context extends beyond the end of the chromosome"
+  )
 })

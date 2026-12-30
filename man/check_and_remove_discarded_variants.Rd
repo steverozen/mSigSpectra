@@ -47,11 +47,16 @@ variants and are kept.
 \item \code{ALT} alleles of multi-allele rows that are not nucleotide sequences,
 such as \code{*}.
 \item Rows on the mitochondrial chromosome and on unplaced, unlocalized,
-alternate and fix sequences: those whose \code{CHROM} contains \code{GL}, \code{KI},
-\code{random}, \code{M}, \code{JH}, \code{fix} or \code{alt}, or starts with \code{Hs}. The test is
-case sensitive and looks at part of the name, so \code{MT}, \code{chrM} and
-\code{GL000220.1} are removed. When \code{chr_names_to_process} is supplied, the
-rows whose \code{CHROM} is not in it are removed instead.
+alternate, fix, virus and decoy sequences: those whose \code{CHROM}
+contains \code{GL}, \code{KI}, \code{random}, \code{M}, \code{JH}, \code{fix}, \code{alt}, \code{NC_007605} or
+\code{hs37d5}, or starts with \code{Hs}. The test is case sensitive and looks at
+part of the name, so \code{MT}, \code{chrM} and \code{GL000220.1} are removed. When
+\code{chr_names_to_process} is supplied, the rows whose \code{CHROM} is not in
+it are removed instead. This function is not given a reference genome,
+so it goes by the name. The annotators \code{\link[=annotate_id_vcf]{annotate_id_vcf()}} and
+\code{\link[=annotate_sbs_or_dbs_vcf]{annotate_sbs_or_dbs_vcf()}} compare each chromosome with the reference
+genome and the transcript table (see the section "Chromosome names" in
+\code{\link[=annotate_id_vcf]{annotate_id_vcf()}}).
 \item Substitutions of length > 2 (e.g. \code{ACT>TGA}).
 \item Complex indels (\code{REF[1] != ALT[1]}).
 \item Wrong DBS rows where REF and ALT share a base at the same position and

@@ -4,15 +4,16 @@
 
 * `annot_vcf_to_476_catalog()`, `annot_vcf_to_89_catalog()` and
   `annot_vcf_to_83_catalog()` no longer discard variants without saying so.
-  Each tallied its class labels and then joined the tally against
-  `catalog_row_order()`.  This kept only the canonical row labels, so
-  mutation counts that did not have one of the canonical row
+  Each tallied its mutation class labels and then joined the tally against
+  `catalog_row_order()`.  This was previously a programming error,
+  and it kept only the canonical class labels, so
+  mutation counts that did not have one of the canonical class
   labels were silently lost.
   The problem was concentrated in the
   multi-base repeat channels. The
   functions now stop, naming the offending mutation class labels, and distinguish two
   cases: strings written under the closed-interval convention, such as
-  `"Del2:U1:R(5,9)"` where the row order has `"Del2:U1:R(5,)"`, which convert
+  `"Del2:U1:R(5,9)"` where the class label (row order) has `"Del2:U1:R(5,)"`, which convert
   cleanly with `change_476_type_ids_to_open_intervals()` or
   `change_89_type_ids_to_open_intervals()`; and strings that match no category
   under either convention, which cannot be categorized. An input holding both
@@ -21,22 +22,22 @@
 
 * The spectra now count every variant when two variants are at one
   position. A variant is identified by `CHROM`, `POS`, `REF` and `ALT`, and
-  only rows that agree on all four are counted once. `vcf_to_sbs_catalog()`
+  only VCF rows that agree on all four are counted once. `vcf_to_sbs_catalog()`
   already counted two substitutions at one position that were on two rows.
   Three cases changed:
 
-  * Two indel rows with the same `CHROM` and `POS` but different `REF`. A VCF
+  * Two indel rows in a VCF with the same `CHROM` and `POS` but different `REF`. A VCF
     writes an indel in a repeat at the base to the left of the repeat, so a
     tract of 9 A can have a 1 bp insertion and a 1 bp deletion at one
     position in the same tumor. Previously only the first row was counted,
     with a warning that one `ALT` had been chosen arbitrarily. Now each is
     counted in its own category, and a message lists the positions.
-  * Two indel rows with the same `CHROM`, `POS` and `REF` but different
+  * Two indel rows in a VCF with the same `CHROM`, `POS` and `REF` but different
     `ALT`, such as two different insertions. Previously
     `check_and_remove_discarded_variants()`, which `annotate_id_vcf()` calls,
     discarded both. It discarded two substitution rows of this kind as
     well.
-  * One row that lists several `ALT` alleles separated by commas, such as
+  * One VCF row that lists several `ALT` alleles separated by commas, such as
     `REF = "G"`, `ALT = "A,C"`. `split_vcf()` and
     `check_and_remove_discarded_variants()` now split it into one row per
     allele, with a message, so it gives the same spectrum as the same alleles
@@ -56,7 +57,7 @@
   the same position. The new section "Two variants at one position" in
   `?vcf_to_id_catalog` has the details.
 
-* A row that is written with bases that `REF` and `ALT` share is now
+* A VCF row that is written with bases that `REF` and `ALT` share is now
   rewritten in its shortest form when that makes it a single base
   substitution, a doublet substitution or a plain insertion or deletion.
   Platypus, for example, writes the deletion of one A as `REF = "CAA"`,
@@ -74,7 +75,7 @@
   `REF = "ACG"`, `ALT = "ATTTT"`, is left as written and rejected as before.
 
 * `annotate_id_vcf()` no longer stops with an error when it is given a plain
-  data frame and has to discard a row.
+  data frame (as oppolsed to a `data.table`) as a VCF and has to discard a row.
 
 * `annotate_id_vcf()` no longer stops with an error when the VCF has a
   variant on the mitochondrial chromosome or on an unplaced contig such as
@@ -83,15 +84,34 @@
 
 * `annotate_sbs_or_dbs_vcf()` no longer stops with an error when the VCF
   has a substitution on the mitochondrial chromosome or on an unplaced
-  sequence. It removes such rows with a warning and returns them in
+  sequence. It removes such VCF rows with a warning and returns them in
   `discarded.variants`, as `annotate_id_vcf()` does for indels. Previously
   `discarded.variants` was always `NULL`, and the rows had to be removed
   with `check_and_remove_discarded_variants()` first.
 
+* `annotate_id_vcf()` and `annotate_sbs_or_dbs_vcf()` no longer stop with
+  an error when a GRCh37 VCF has a row on the Epstein-Barr virus sequence
+  `NC_007605` or on the decoy sequence `hs37d5`. Both sequences are part of
+  `BSgenome.Hsapiens.1000genomes.hs37d5` but are not in the transcript
+  table. Such rows are now removed and returned in `discarded.variants`,
+  as rows on the mitochondrial chromosome are. See "Backward
+  compatibility" for the rule that now decides which rows are removed.
+
+* The `count` column that `add_transcript_strand()` adds, the number of
+  transcripts a variant is in, was twice that number for two deletions of
+  different lengths at one position. Such deletions have the same `ALT`,
+  and the column was computed without `REF`. None of the spectra use the
+  column.
+
+* Warnings and errors about chromosome names now give the species as that
+  of the reference genome. They used to read as if the species of the VCF
+  were known. A message for a VCF without a name no longer has a gap where
+  the name would be.
+
 * `annotate_sbs_or_dbs_vcf()` no longer stops with an error when a
   substitution is within `seq_context_width` bases (10 unless changed) of
   the first or last base of its chromosome, so that its sequence context
-  does not fit. The row is returned in `discarded.variants` with the reason
+  does not fit. The VCF row is returned in `discarded.variants` with the reason
   `"Sequence context extends beyond the end of the chromosome"`, and the
   other substitutions are annotated.
 
@@ -99,7 +119,7 @@
   whose `REF` and `ALT` share the first base but both have more than one
   base, such as `REF = "ACG"`, `ALT = "ATTTT"`: `"Complex indel: shorter
   allele has more than one base"`. Previously the reason said that `REF` did
-  not match the reference genome, although it did. The same rows are
+  not match the reference genome, although it did. The same VCF rows are
   rejected as before.
 
 * `gen_89_type_string()` now returns `"Del(C):R(6,)"` rather than
@@ -123,7 +143,7 @@
 
 * `vcf_to_sbs_catalog()` and `vcf_to_dbs_catalog()` no longer count a
   substitution once per transcript when they are given a plain `data.frame`
-  or a tibble. `annotate_sbs_or_dbs_vcf()` writes one row per transcript, so
+  or a tibble. `annotate_sbs_or_dbs_vcf()` writes one VCF row per transcript, so
   a substitution in two overlapping genes has two rows, and the two functions
   remove the extra rows with `unique(vcf, by = ...)`. For a table that is not
   a `data.table`, `unique()` ignores `by`, so the substitution was counted
@@ -144,7 +164,7 @@
   Its repeat count and its microhomology cannot be determined. Before, a
   single-base indel of this kind stopped `vcf_to_id_catalog(type = "ID83")`
   with an error, because the 83-type classifier labeled it `"INS:N:1:0"`,
-  which is not a row of the spectrum. A longer one, such as the insertion
+  which is not valid indel class label. A longer one, such as the insertion
   of `NN`, was counted as an ordinary insertion. Both are rare: the PCAWG
   consensus indel calls of 2,783 tumors have 6 of them. The 83-type
   classifier itself now returns `"Cannot categorize indel of N"` for a
@@ -154,6 +174,44 @@
   and `write.csv()` from it.
 
 ## Backward compatibility
+
+* `annotate_id_vcf()`, `annotate_sbs_or_dbs_vcf()` and `justify_id_vcf()`
+  now decide which rows to annotate by comparing the chromosome of each row
+  with the reference genome and with the transcript table. Until now they
+  removed rows by a list of name patterns (`GL`, `KI`, `random`, `M`, `JH`,
+  `fix`, `alt`, `Hs`). Two new arguments control the two tests:
+
+  * `not_in_genome`, for a chromosome that is not a sequence of the
+    reference genome: `"stop"` stops with an error, as before, and `"drop"`
+    removes the rows. `"drop"` makes it possible to annotate a VCF with
+    rows on sequences that the genome package lacks, such as `chrEBV`. It
+    still stops when the genome has none of the chromosomes of the VCF.
+  * `not_in_transcripts`, for a chromosome that is in the genome but not in
+    the transcript table: `"drop"` removes the rows, and `"stop"` stops
+    with an error.
+
+  For `"GRCh37"`, `"GRCh38"` and `"GRCm38"` the transcript tables of the
+  package have the autosomes, X and Y, and the same rows are annotated as
+  before. This was checked on the chromosome names of 8,858 VCFs of eight
+  data sets. Three things do change:
+
+  * The reason in `discarded.variants` is now
+    `Chromosome is not in the transcript table` or
+    `Chromosome is not in the reference genome`. It was
+    `Chromosome name contains "M"` and the like.
+  * For a BSgenome object of a genome package without a transcript table,
+    and without `trans_ranges`, only the first test is made. Variants on
+    every sequence of the genome are annotated, the mitochondrial
+    chromosome included, and a message says so. The name patterns removed
+    some of those rows and missed others. For
+    `BSgenome.Hsapiens.UCSC.hg19` they left 48 sequences that are not an
+    autosome, X or Y.
+  * `M` and `MT`, with or without `chr`, are both read as the mitochondrial
+    chromosome when the genome is looked up.
+
+  `check_and_remove_discarded_variants()`, which is not given a reference
+  genome, is unchanged and still uses the name patterns, now with
+  `NC_007605` and `hs37d5` added.
 
 * Every exported function that takes a VCF as a table now converts it to a
   `data.table` first. A `data.frame`, a `data.table` and a tibble therefore
@@ -169,14 +227,23 @@
   `change_89_type_ids_to_closed_intervals()`, the exact inverses of
   `change_476_type_ids_to_open_intervals()` and
   `change_89_type_ids_to_open_intervals()`. They rewrite the canonical
-  open-ended repeat bins, such as `"Del(C):R(6,)"` and `"Del2:U1:R(5,)"`, as
-  the bounded spelling Koh et al. use and that spectra built before 0.1.4
-  carry, so a current spectrum can be lined up with stored or published
-  numbers. Applied to `catalog_row_order()$ID476` the 476 version changes 23
-  of the 476 names and reproduces the row names of
-  `liu_et_al_476_spectra.tsv` exactly. Relabeling is one to one, so no count
-  is merged or lost. The open-interval spelling remains canonical: it is what
-  `catalog_row_order()` holds and what the functions that build spectra require.
+  open-ended repeat bins, such as `"Del(C):R(6,)"` and `"Del2:U1:R(5,)"`, in
+  the bounded spelling. Applied to `catalog_row_order()$ID476` the 476
+  version changes 23 of the 476 names and reproduces the row names of
+  `liu_et_al_476_spectra.tsv`, a set of spectra built before 0.1.4, exactly.
+  The 89 version changes 23 of the 89 names. Its result is not the set of
+  row names of a spectrum built before 0.1.4, in which only
+  `"Del(C):R(6,9)"` was bounded. To compare with such a spectrum, convert
+  its row names with `change_89_type_ids_to_open_intervals()`. Relabeling is
+  one to one, so the counts are not merged or lost. The open-interval
+  spelling remains canonical: it is what `catalog_row_order()` holds and
+  what the functions that build spectra require.
+
+* The help for `clip_le_9` now says that the row names are the same for
+  both values. With `clip_le_9 = TRUE` a row with an open-ended repeat
+  count, such as `Del(C):R(6,)`, holds only the indels in repeats of up to 9
+  units, a few other rows lose indels too, and the spectrum does not record
+  which value was used.
 
 * `gen_89_type_string()` takes `open_interval_format`, defaulting to `TRUE`,
   matching `gen_476_type_string()`. Note that neither function is exported and
@@ -185,6 +252,12 @@
   `change_*_to_closed_intervals()` functions above to relabel output instead.
 
 ## Other changes
+
+* `split_vcf()` gives a message when a VCF has single base substitutions
+  at adjacent positions and no doublet substitution row, with the number
+  of such pairs. Some variant callers write a doublet as two single base
+  substitutions, and the doublet spectrum of such a VCF is empty.
+  `split_vcf()` still does not merge the rows.
 
 * `FILTER_PASS = TRUE` warns when it keeps no rows at all, listing the
   `FILTER` values that are present and suggesting the caller check whether the

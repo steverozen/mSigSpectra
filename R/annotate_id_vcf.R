@@ -22,27 +22,68 @@
 #' `POS`, `REF` and `ALT`.
 #'
 #' @section Chromosome names:
-#' Indels on the mitochondrial chromosome and on unplaced, unlocalized,
-#' alternate and fix sequences are not annotated. A row is removed when its
-#' `CHROM` contains `GL`, `KI`, `random`, `M`, `JH`, `fix` or `alt`, or
-#' starts with `Hs`. The test is case sensitive and looks at part of the
-#' name, so `MT`, `chrM`, `GL000220.1`, `chrUn_KI270742v1` and
-#' `chr1_KI270706v1_random` are all removed. The removed rows are returned
-#' in `discarded.variants` with a reason such as
-#' `Chromosome name contains "M"`. For the three genomes that the package
-#' knows by name, this leaves the autosomes, X and Y, with one exception:
-#' the Epstein-Barr virus sequence `NC_007605` and the decoy sequence
-#' `hs37d5` of `BSgenome.Hsapiens.1000genomes.hs37d5` are not removed, and
-#' an indel on one of them is annotated like the others.
+#' Two tests are made on the chromosome of each row before the row is
+#' annotated.
 #'
-#' A name that is left has to be a sequence of `ref_genome`, with or without
-#' the prefix `chr`. The prefix does not have to be the same in the VCF and
-#' in the genome: `1` and `chr1` both work with a genome that uses either
-#' form, and `CHROM` is returned as it was given. Two things stop the
-#' function with an error. The first is a VCF that mixes the two forms, such
-#' as `chr1` and `2`. The second is a prefix that is not lowercase, such as
-#' `Chr1` or `CHR1`. For a human genome `23` and `24` are read as X and Y,
-#' and for a mouse genome `20` and `21`.
+#' 1. **Is the chromosome a sequence of `ref_genome`?** If it is not,
+#'    `not_in_genome` decides what happens. With `"stop"` the function
+#'    stops with an error that names the chromosomes. A name that the
+#'    genome does not have usually means that the wrong genome was given or
+#'    that the names are written in another form. With `"drop"` the rows
+#'    are removed. This is for a VCF with rows on sequences that the genome
+#'    package lacks, such as `chrEBV` or the HLA sequences of some GRCh38
+#'    alignments. Even with `"drop"` the function stops when the genome has
+#'    none of the chromosomes of the VCF.
+#' 2. **Is the chromosome in the transcript table?** If it is not,
+#'    `not_in_transcripts` decides. With `"drop"` the rows are removed, and
+#'    with `"stop"` the function stops with an error. The transcript table
+#'    is `trans_ranges`, or the table of the package for `ref_genome`. The
+#'    test does not depend on `add_transcript_ranges`.
+#'
+#' The transcript tables of the package ([trans.ranges]) have the
+#' autosomes, X and Y. So for `"GRCh37"`, `"GRCh38"` and `"GRCm38"` the
+#' second test removes indels on the mitochondrial chromosome, on unplaced,
+#' unlocalized, alternate and fix sequences, and on the Epstein-Barr virus
+#' sequence `NC_007605` and the decoy sequence `hs37d5` of
+#' `BSgenome.Hsapiens.1000genomes.hs37d5`. The removed rows are returned in
+#' `discarded.variants` with the reason
+#' `Chromosome is not in the reference genome` or
+#' `Chromosome is not in the transcript table`. A warning is given when
+#' `suppress_discarded_variants_warnings` is `FALSE`.
+#'
+#' When there is no transcript table, only the first test is made. This is
+#' the case for a BSgenome object of a genome package other than the three
+#' above, unless `trans_ranges` is given. Indels on every sequence of the
+#' genome are then annotated, the mitochondrial chromosome included, and a
+#' message says so. Remove rows from the VCF beforehand to leave sequences
+#' out.
+#'
+#' A chromosome name of the VCF does not have to be written as the genome
+#' writes it. It is matched to a sequence of `ref_genome` as follows, and
+#' `CHROM` is returned as it was given.
+#'
+#' | In the VCF | Matches in the genome | When |
+#' |---|---|---|
+#' | `1`, `chr1` | `1` or `chr1`, whichever the genome has | always |
+#' | `23`, `chr23` | `X` or `chrX` | human genome |
+#' | `24`, `chr24` | `Y` or `chrY` | human genome |
+#' | `20`, `chr20` | `X` or `chrX` | mouse genome |
+#' | `21`, `chr21` | `Y` or `chrY` | mouse genome |
+#' | `M`, `MT`, `chrM`, `chrMT` | the mitochondrial sequence, under the name that the genome has for it | always |
+#'
+#' An exact match is tried first, so `20` is chromosome 20 for a human
+#' genome and X only for a mouse genome. The match is case sensitive. A
+#' prefix that is not lowercase, such as `Chr1` or `CHR1`, is not matched,
+#' and the first test treats such a name as one that the genome does not
+#' have. Two kinds of VCF stop the function with an error: one that mixes
+#' names with and without the prefix, such as `chr1` and `2`, and one that
+#' has two names of one chromosome, such as `23` and `X`.
+#'
+#' Before version 0.1.4 the rows to remove were found with a list of name
+#' patterns, such as `M` and `GL`, and a row on `NC_007605` or `hs37d5`
+#' stopped the function with an error.
+#' [check_and_remove_discarded_variants()], which is not given a reference
+#' genome, still uses that list.
 #'
 #' @section Rows that are not annotated:
 #' A row that is not a plain insertion or deletion on one of those
@@ -52,7 +93,8 @@
 #' `ALT = "ACC"`, so the shorter allele is the one base before the indel.
 #' The reasons are:
 #'
-#' * `Chromosome name contains "..."`, described above.
+#' * `Chromosome is not in the reference genome` and
+#'   `Chromosome is not in the transcript table`, described above.
 #' * `Complex indel`: `REF` and `ALT` differ in length and in their first
 #'   base, as in `REF = "AG"`, `ALT = "T"`.
 #' * `Complex indel: shorter allele has more than one base`: `REF` and
@@ -96,9 +138,11 @@
 #'   of `CC`).
 #' @param ref_genome A BSgenome object or a character alias (e.g.
 #'   `"GRCh37"`, `"GRCh38"`, `"mm10"`).
-#' @param trans_ranges Optional transcript-ranges `data.table`. If `NULL`
-#'   and `add_transcript_ranges = TRUE`, the shipped table is used when
-#'   available for `ref_genome`.
+#' @param trans_ranges Optional transcript-ranges `data.table`. If `NULL`,
+#'   the shipped table is used when available for `ref_genome`. The table
+#'   gives the transcript columns when `add_transcript_ranges = TRUE`, and
+#'   in every case the chromosomes for the second test of the section
+#'   "Chromosome names".
 #' @param name_of_vcf Optional name for the VCF, used only in warning /
 #'   error messages.
 #' @param suppress_discarded_variants_warnings If `TRUE`, do not warn when
@@ -110,6 +154,14 @@
 #'   flanking sequence (per side) is needed to categorize each indel.
 #' @param add_transcript_ranges If `TRUE`, annotate transcript strand when a
 #'   transcript-ranges table is available.
+#' @param not_in_genome What to do with rows whose chromosome is not a
+#'   sequence of `ref_genome`. `"stop"` stops with an error. `"drop"`
+#'   removes the rows and returns them in `discarded.variants`. See the
+#'   section "Chromosome names".
+#' @param not_in_transcripts What to do with rows whose chromosome is a
+#'   sequence of `ref_genome` but is not in the transcript table. `"drop"`
+#'   removes the rows and returns them in `discarded.variants`. `"stop"`
+#'   stops with an error. See the section "Chromosome names".
 #'
 #' @return A list with:
 #'   * `annotated.vcf`: a `data.table`, the input VCF with new columns
@@ -135,15 +187,25 @@ annotate_id_vcf <- function(vcf,
                             suppress_discarded_variants_warnings = TRUE,
                             explain_indels = 1,
                             context_width_multiplier = 20L,
-                            add_transcript_ranges = TRUE) {
+                            add_transcript_ranges = TRUE,
+                            not_in_genome = c("stop", "drop"),
+                            not_in_transcripts = c("drop", "stop")) {
+  not_in_genome <- match.arg(not_in_genome)
+  not_in_transcripts <- match.arg(not_in_transcripts)
   vcf <- as_vcf_data_table(vcf)
+  # trans_ranges goes to justify_id_vcf() whatever add_transcript_ranges is,
+  # so that the rows that are kept do not depend on whether the strand
+  # columns are wanted.
   justified <- justify_id_vcf(
     ID.vcf = vcf,
     ref.genome = ref_genome,
     name.of.VCF = name_of_vcf,
     suppress.discarded.variants.warnings = suppress_discarded_variants_warnings,
     explain_indels = explain_indels,
-    context_width_multiplier = context_width_multiplier
+    context_width_multiplier = context_width_multiplier,
+    trans_ranges = trans_ranges,
+    not_in_genome = not_in_genome,
+    not_in_transcripts = not_in_transcripts
   )
 
   ann <- data.table::as.data.table(justified$annotated.vcf)

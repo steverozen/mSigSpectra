@@ -19,6 +19,11 @@
 #' transcript-strand annotation and classification, use the left-justified
 #' `POS`, `REF` and `ALT`.
 #'
+#' Before that, the chromosome of each row is tested against `ref.genome`
+#' and the transcript table, and chromosome names are matched to the
+#' sequences of the genome, as the section "Chromosome names" of
+#' [annotate_id_vcf()] describes.
+#'
 #' @param ID.vcf An in-memory ID (insertion/deletion) VCF as a
 #'   \code{data.frame}, a \code{data.table} or a tibble. It is converted to
 #'   a \code{data.table}, and the table of the caller is not changed. This
@@ -39,6 +44,21 @@
 #'
 #' @param context_width_multiplier Used to guess how much sequence on each side
 #' of an indel is needed to categorize it.
+#'
+#' @param trans_ranges Optional transcript-ranges `data.table`. If `NULL`,
+#'   the table of the package is used when there is one for `ref.genome`.
+#'   This function uses only the chromosomes of the table, for the test
+#'   that `not_in_transcripts` controls.
+#'
+#' @param not_in_genome What to do with rows whose chromosome is not a
+#'   sequence of `ref.genome`. `"stop"` stops with an error. `"drop"`
+#'   removes the rows and returns them in `discarded.variants`. See the
+#'   section "Chromosome names" in [annotate_id_vcf()].
+#'
+#' @param not_in_transcripts What to do with rows whose chromosome is a
+#'   sequence of `ref.genome` but is not in the transcript table. `"drop"`
+#'   removes the rows and returns them in `discarded.variants`. `"stop"`
+#'   stops with an error.
 #'
 #' @importFrom GenomicRanges GRanges
 #'
@@ -77,11 +97,32 @@ justify_id_vcf <-
     name.of.VCF = NULL,
     suppress.discarded.variants.warnings = TRUE,
     explain_indels = 1,
-    context_width_multiplier = 20L
+    context_width_multiplier = 20L,
+    trans_ranges = NULL,
+    not_in_genome = c("stop", "drop"),
+    not_in_transcripts = c("drop", "stop")
   ) {
+    not_in_genome <- match.arg(not_in_genome)
+    not_in_transcripts <- match.arg(not_in_transcripts)
     ID.vcf <- as_vcf_data_table(ID.vcf)
     if (nrow(ID.vcf) == 0) {
       return(list(annotated.vcf = ID.vcf))
+    }
+
+    # The test on the chromosome of each row: is it in the reference genome,
+    # and is it in the transcript table. It replaces the list of name
+    # patterns that was used until 0.1.4.
+    ref.genome <- normalize_genome_arg(ref.genome)
+    resolved.ranges <- infer_trans_ranges(ref.genome, trans_ranges)
+    chrom.filter <- function(df) {
+      select_rows_by_chromosome(
+        df,
+        ref.genome = ref.genome,
+        trans.ranges = resolved.ranges,
+        not.in.genome = not_in_genome,
+        not.in.transcripts = not_in_transcripts,
+        name.of.VCF = name.of.VCF
+      )
     }
 
     # Create an empty table for discarded variants. It is a data.table, as
@@ -93,15 +134,17 @@ justify_id_vcf <-
     # Check and remove discarded variants
     if (suppress.discarded.variants.warnings == TRUE) {
       retval <-
-        suppressWarnings(check_and_remove_discarded_variants(
+        suppressWarnings(remove_discarded_variants(
           vcf = ID.vcf,
-          name_of_vcf = name.of.VCF
+          name_of_vcf = name.of.VCF,
+          chrom_filter = chrom.filter
         ))
     } else {
       retval <-
-        check_and_remove_discarded_variants(
+        remove_discarded_variants(
           vcf = ID.vcf,
-          name_of_vcf = name.of.VCF
+          name_of_vcf = name.of.VCF,
+          chrom_filter = chrom.filter
         )
     }
     df <- retval$df

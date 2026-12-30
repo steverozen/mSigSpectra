@@ -47,3 +47,35 @@ test_that("split_vcf works on a real Strelka SBS VCF (all rows classified as SBS
   expect_gt(nrow(out$SBS), 0L)
   expect_equal(nrow(out$ID), 0L)
 })
+
+test_that("split_vcf gives a message for adjacent SBSs when there is no DBS", {
+  # Some callers write a doublet as two single base substitutions at
+  # adjacent positions. Rows 1 and 2 are such a pair, and so are 2 and 3.
+  # Row 4 is next to row 3 in position but on another chromosome. Rows 5
+  # and 6 are two substitutions at one position, which is one position.
+  vcf <- data.frame(
+    CHROM = c("1", "1", "1", "2", "3", "3", "3"),
+    POS = c(100L, 101L, 102L, 103L, 500L, 500L, 502L),
+    REF = c("A", "C", "G", "T", "A", "A", "C"),
+    ALT = c("C", "G", "T", "A", "C", "G", "T"),
+    stringsAsFactors = FALSE
+  )
+  expect_message(
+    parts <- split_vcf(vcf, name_of_vcf = "s1"),
+    "2 pair(s) of single base substitutions are at adjacent positions",
+    fixed = TRUE
+  )
+  # The rows are not changed.
+  expect_equal(nrow(parts$SBS), 7L)
+  expect_equal(nrow(parts$DBS), 0L)
+  expect_equal(count_adjacent_sbs_pairs(data.table::as.data.table(vcf)), 2L)
+
+  # A VCF with a doublet row does not give the message.
+  with_dbs <- rbind(vcf, data.frame(CHROM = "4", POS = 10L, REF = "AC",
+                                    ALT = "GT"))
+  expect_no_message(split_vcf(with_dbs))
+
+  # Neither does a VCF without adjacent substitutions, or without POS.
+  expect_no_message(split_vcf(vcf[c(1, 3, 4), ]))
+  expect_no_message(split_vcf(vcf[, c("REF", "ALT")]))
+})

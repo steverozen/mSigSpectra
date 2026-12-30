@@ -61,4 +61,13 @@ This is \strong{caller-agnostic}. In particular, mSigSpectra does \emph{not}
 merge adjacent SBSs into DBSs based on VAF similarity (which ICAMS did
 via \code{SplitOneVCF} for Strelka-style VCFs). Users who want that behavior
 should apply it as a post-processing step with their own VAF column.
+
+Some variant callers write a doublet substitution as two single base
+substitutions at adjacent positions. Each is then counted as two SBSs,
+and the DBS table is empty. When the VCF has SBSs at adjacent positions
+and no DBS row, \code{split_vcf()} gives a message with the number of such
+pairs. It needs the columns \code{CHROM} and \code{POS} for this, and it does not
+change the rows. Two SBSs at adjacent positions can also be two separate
+mutations, so the message is a hint to look at the caller, not a count
+of doublets.
 }

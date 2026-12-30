@@ -10,7 +10,9 @@ annotate_sbs_or_dbs_vcf(
   ref_genome,
   trans_ranges = NULL,
   seq_context_width = 10L,
-  name_of_vcf = NULL
+  name_of_vcf = NULL,
+  not_in_genome = c("stop", "drop"),
+  not_in_transcripts = c("drop", "stop")
 )
 }
 \arguments{
@@ -30,6 +32,17 @@ the shipped table is used when available for \code{ref_genome}.}
 window. A width of 10 gives a window of 21 bases.}
 
 \item{name_of_vcf}{Optional VCF name used in warnings.}
+
+\item{not_in_genome}{What to do with rows whose chromosome is not a
+sequence of \code{ref_genome}. \code{"stop"} stops with an error. \code{"drop"}
+removes the rows with a warning and returns them in
+\code{discarded.variants}. See the section "Chromosome names".}
+
+\item{not_in_transcripts}{What to do with rows whose chromosome is a
+sequence of \code{ref_genome} but is not in the transcript table. \code{"drop"}
+removes the rows with a warning and returns them in
+\code{discarded.variants}. \code{"stop"} stops with an error. See the section
+"Chromosome names".}
 }
 \value{
 A list with:
@@ -42,7 +55,7 @@ A list with:
 transcript}, so \code{annotated.vcf} can have more rows than \code{vcf} (see
 \code{\link[=add_transcript_strand]{add_transcript_strand()}}).
 \item \code{discarded.variants}: the rows that were removed because of their
-chromosome name or because they are at the end of a chromosome, with
+chromosome or because they are at the end of a chromosome, with
 the reason in the column \code{discarded.reason}, or \code{NULL} if every row
 was annotated. See the sections "Chromosome names" and "The ends of
 a chromosome".
@@ -57,16 +70,18 @@ context) happens downstream in \code{\link[=vcf_to_dbs_catalog]{vcf_to_dbs_catal
 }
 \section{Chromosome names}{
 
-Substitutions on the mitochondrial chromosome and on unplaced,
-unlocalized, alternate and fix sequences are not annotated, as for
-indels. A row is removed, with a warning, when its \code{CHROM} contains
-\code{GL}, \code{KI}, \code{random}, \code{M}, \code{JH}, \code{fix} or \code{alt}, or starts with \code{Hs}, so
-\code{MT}, \code{chrM} and \code{GL000220.1} are removed. The removed rows are returned
-in \code{discarded.variants} with a reason such as
-\verb{Chromosome name contains "M"}. Before version 0.1.4 such a row stopped
-the function with an error, because those sequences are not in the
-transcript table. See the section "Chromosome names" in
-\code{\link[=annotate_id_vcf]{annotate_id_vcf()}} for the rules on the names that are left.
+The two tests of \code{\link[=annotate_id_vcf]{annotate_id_vcf()}} are made on the chromosome of each
+row before the row is annotated: is the chromosome a sequence of
+\code{ref_genome} (\code{not_in_genome}), and is it in the transcript table
+(\code{not_in_transcripts}). With the transcript tables of the package,
+which have the autosomes, X and Y, substitutions on the mitochondrial
+chromosome and on unplaced, unlocalized, alternate, fix, virus and decoy
+sequences are removed with a warning. They are returned in
+\code{discarded.variants} with the reason
+\verb{Chromosome is not in the transcript table}. Before version 0.1.4 such a
+row stopped the function with an error. See the section "Chromosome
+names" in \code{\link[=annotate_id_vcf]{annotate_id_vcf()}} for what happens when there is no
+transcript table and for how a name is matched to the genome.
 }
 
 \section{The ends of a chromosome}{

@@ -33,13 +33,13 @@ A spectrum matrix with attributes (see \code{\link[=as_catalog]{as_catalog()}}).
 \description{
 Auto-detects the file format from its first row. Recognized formats:
 \itemize{
-\item \strong{ICAMS native} CSV — first N columns are header columns (mutation type,
+\item \strong{ICAMS native} CSV: first N columns are header columns (mutation type,
 context, etc), remaining columns are per-sample counts / densities.
-\item \strong{SigProfiler} TSV / CSV — single header column with bracketed mutation
+\item \strong{SigProfiler} TSV / CSV: single header column with bracketed mutation
 labels like \verb{A[C>A]A}, \verb{AA[C>A]AA}, or PCAWG indel codes like
 \code{1:Del:C:0}.
-\item \strong{COSMIC} CSV — SBS96 uses the ICAMS-external row-header format;
-SBS192 uses a stranded variant of the same; DBS78 / ID83 also share
+\item \strong{COSMIC} CSV: SBS96 uses the ICAMS-external row-header format.
+SBS192 uses a stranded variant of the same. DBS78 / ID83 also share
 their SigProfiler-style layout.
 }
 }

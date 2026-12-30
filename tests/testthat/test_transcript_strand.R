@@ -64,3 +64,27 @@ test_that("add_transcript_strand leaves unmatched rows with NA strand", {
   out <- add_transcript_strand(vcf, ref_genome = "GRCh38")
   expect_true(is.na(out$trans.strand))
 })
+
+test_that("count is per variant for two deletions at one position", {
+  skip_if("" == system.file(package = "BSgenome.Hsapiens.1000genomes.hs37d5"))
+  # Two deletions of different lengths at one position have the same ALT,
+  # the base before the deleted bases. Until 0.1.4 count was computed
+  # without REF, so each of the two had count 2 in a single transcript.
+  # The position is in TP53 and in no other gene of the transcript table.
+  vcf <- data.frame(
+    CHROM = "17", POS = c(7578397L, 7578397L, 7578600L),
+    REF = c("TG", "TGG", "GA"), ALT = c("T", "T", "G"),
+    stringsAsFactors = FALSE
+  )
+  out <- add_transcript_strand(vcf, ref_genome = "GRCh37")
+  expect_equal(nrow(out), 3L)
+  expect_equal(out$trans.gene.symbol, rep("TP53", 3))
+  expect_equal(out$count, c(1L, 1L, 1L))
+  expect_equal(out$bothstrand, rep(FALSE, 3))
+
+  # REF is not a required column. Without it the rows that share CHROM,
+  # POS and ALT are counted together, as before.
+  no_ref <- vcf[, c("CHROM", "POS", "ALT")]
+  out <- add_transcript_strand(no_ref, ref_genome = "GRCh37")
+  expect_equal(out$count, c(2L, 2L, 1L))
+})

@@ -1,9 +1,10 @@
 # Inverses of change_89_type_ids_to_open_intervals() and
 # change_476_type_ids_to_open_intervals(), for relabeling current output back
-# to the closed-interval spelling used by Koh et al. and by spectra built
-# before mSigSpectra 0.1.4 (Steve, 2026-12-28). Needed to line a new spectrum
-# up with stored or published numbers; the open-interval spelling is the
-# canonical one and is what catalog_row_order() uses.
+# to the closed-interval spelling (Steve, 2026-12-28). The 476 version gives
+# the row names of spectra built before mSigSpectra 0.1.4. The 89 version
+# does not: before 0.1.4 only "Del(C):R(6,9)" of the 89 classes was written
+# closed. The open-interval spelling is the canonical one and is what
+# catalog_row_order() uses.
 
 .closed_interval_89_map <- c(
   "Ins(2,):R(5,)"         = "Ins(2,):R(5,9)",
@@ -25,13 +26,21 @@
 #' Rewrite 89-category class strings in the closed-interval convention
 #'
 #' @description The inverse of
-#'   \code{\link{change_89_type_ids_to_open_intervals}}. Rewrites open-ended
-#'   repeat-count suffixes such as \code{":R(5,)"} as the bounded form
-#'   \code{":R(5,9)"} that Koh et al. use, and that spectra built before
-#'   mSigSpectra 0.1.4 carry. Use it to compare a current spectrum with stored
-#'   or published numbers. The open form is canonical: it is what
+#'   \code{\link{change_89_type_ids_to_open_intervals}}. Rewrites every
+#'   open-ended repeat-count suffix, such as \code{":R(5,)"}, as the bounded
+#'   form \code{":R(5,9)"}. It changes 23 of the 89 class strings.
+#'
+#'   The result is not the set of row names of a spectrum built before
+#'   mSigSpectra 0.1.4. Before 0.1.4 only one of the 89 classes,
+#'   \code{"Del(C):R(6,9)"}, was written in the bounded form. To compare a
+#'   current spectrum with such a spectrum, convert the row names of the
+#'   older spectrum with \code{\link{change_89_type_ids_to_open_intervals}},
+#'   which accepts both spellings.
+#'
+#'   The open form is canonical: it is what
 #'   \code{\link{catalog_row_order}} holds, and what the functions that
-#'   build spectra require.
+#'   build spectra require. A spectrum built with \code{clip_le_9 = TRUE}
+#'   keeps the open form too (see \code{\link{vcf_to_id_catalog}}).
 #'
 #' @param type_89_indel_type_identifiers Character vector of 89-category class
 #'   strings.

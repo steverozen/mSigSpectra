@@ -82,11 +82,16 @@ remove_duplicated_variant_rows <- function(df, name_of_vcf = NULL) {
 #' * `ALT` alleles of multi-allele rows that are not nucleotide sequences,
 #'   such as `*`.
 #' * Rows on the mitochondrial chromosome and on unplaced, unlocalized,
-#'   alternate and fix sequences: those whose `CHROM` contains `GL`, `KI`,
-#'   `random`, `M`, `JH`, `fix` or `alt`, or starts with `Hs`. The test is
-#'   case sensitive and looks at part of the name, so `MT`, `chrM` and
-#'   `GL000220.1` are removed. When `chr_names_to_process` is supplied, the
-#'   rows whose `CHROM` is not in it are removed instead.
+#'   alternate, fix, virus and decoy sequences: those whose `CHROM`
+#'   contains `GL`, `KI`, `random`, `M`, `JH`, `fix`, `alt`, `NC_007605` or
+#'   `hs37d5`, or starts with `Hs`. The test is case sensitive and looks at
+#'   part of the name, so `MT`, `chrM` and `GL000220.1` are removed. When
+#'   `chr_names_to_process` is supplied, the rows whose `CHROM` is not in
+#'   it are removed instead. This function is not given a reference genome,
+#'   so it goes by the name. The annotators [annotate_id_vcf()] and
+#'   [annotate_sbs_or_dbs_vcf()] compare each chromosome with the reference
+#'   genome and the transcript table (see the section "Chromosome names" in
+#'   [annotate_id_vcf()]).
 #' * Substitutions of length > 2 (e.g. `ACT>TGA`).
 #' * Complex indels (`REF[1] != ALT[1]`).
 #' * Wrong DBS rows where REF and ALT share a base at the same position and
@@ -116,6 +121,44 @@ remove_duplicated_variant_rows <- function(df, name_of_vcf = NULL) {
 check_and_remove_discarded_variants <- function(vcf,
                                                 name_of_vcf = NULL,
                                                 chr_names_to_process = NULL) {
+  if (is.null(chr_names_to_process)) {
+    chrom_filter <- function(df) {
+      standard_chrom_name_new(df, name.of.VCF = name_of_vcf)
+    }
+  } else {
+    chrom_filter <- function(df) {
+      select_variants_by_chrom_name(
+        df, chr.names.to.process = chr_names_to_process,
+        name.of.VCF = name_of_vcf
+      )
+    }
+  }
+  remove_discarded_variants(
+    vcf, name_of_vcf = name_of_vcf, chrom_filter = chrom_filter
+  )
+}
+
+#' The checks of [check_and_remove_discarded_variants()], with the test on
+#' the chromosome name supplied by the caller
+#'
+#' [check_and_remove_discarded_variants()] has no reference genome, so it
+#' tests the chromosome name against a list of patterns or against
+#' `chr_names_to_process`. [justify_id_vcf()] has a genome and a transcript
+#' table, and tests the chromosome against those with
+#' `select_rows_by_chromosome()`. Both make every other check in the same
+#' order, which is this function.
+#'
+#' @param vcf A VCF as a `data.frame`, a `data.table` or a tibble.
+#' @param name_of_vcf Optional name, used in warning messages.
+#' @param chrom_filter A function that takes the VCF as a `data.table` and
+#'   returns a list with element `df`, the rows to keep, and, only when rows
+#'   were removed, element `discarded.variants`.
+#'
+#' @return As [check_and_remove_discarded_variants()].
+#'
+#' @keywords internal
+#' @noRd
+remove_discarded_variants <- function(vcf, name_of_vcf = NULL, chrom_filter) {
   vcf <- as_vcf_data_table(vcf)
   if (nrow(vcf) == 0L) return(list(df = vcf))
 
@@ -157,14 +200,7 @@ check_and_remove_discarded_variants <- function(vcf,
     discarded <- rbind(discarded, ret$discarded.variants, fill = TRUE)
   }
 
-  if (is.null(chr_names_to_process)) {
-    ret <- standard_chrom_name_new(vcf, name.of.VCF = name_of_vcf)
-  } else {
-    ret <- select_variants_by_chrom_name(
-      vcf, chr.names.to.process = chr_names_to_process,
-      name.of.VCF = name_of_vcf
-    )
-  }
+  ret <- chrom_filter(vcf)
   vcf <- ret$df
   if (!is.null(ret$discarded.variants)) {
     discarded <- rbind(discarded, ret$discarded.variants, fill = TRUE)

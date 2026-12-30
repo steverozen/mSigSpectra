@@ -17,7 +17,7 @@ element in pyrimidine-centered form.
 Input strings are 6 characters: a 5-base pentanucleotide context followed
 by a 1-base ALT (e.g. \code{"ATGCTT"} = \code{ATGCT>T}). If the center of the
 pentanucleotide (position 3) is \code{A} or \code{G}, the pentanucleotide and the
-ALT are reverse-complemented so that the center becomes \code{C} or \code{T} —
+ALT are reverse-complemented so that the center becomes \code{C} or \code{T},
 the pyrimidine form used in canonical SBS96/1536 row names.
 }
 \keyword{internal}

@@ -26,10 +26,10 @@ eval_all <- have_bsgenome && have_msigplot
 knitr::opts_chunk$set(eval = eval_all)
 ```
 
-This vignette walks through the four-step **mSigSpectra** pipeline —
-`read_vcf` → `split_vcf` → `annotate_sbs_or_dbs_vcf` /
+This vignette walks through the four-step **mSigSpectra** pipeline
+(`read_vcf` → `split_vcf` → `annotate_sbs_or_dbs_vcf` /
 `annotate_id_vcf` → `vcf_to_sbs_catalog` / `vcf_to_dbs_catalog` /
-`vcf_to_id_catalog` — using a real Strelka VCF that ships with the
+`vcf_to_id_catalog`), using a real Strelka VCF that ships with the
 package. It then plots each spectrum with
 [`mSigPlot`](https://github.com/steverozen/mSigPlot).
 
@@ -83,9 +83,11 @@ head(sbs_vcf[, c("CHROM", "POS", "REF", "ALT", "FILTER")])
 
 `split_vcf()` partitions rows by `REF`/`ALT` length alone. For a
 "pure SBS" VCF you would expect everything in `$SBS`, but Strelka's SBS
-caller can emit adjacent SBS pairs that the indel caller does not see;
+caller can emit adjacent SBS pairs that the indel caller does not see.
 mSigSpectra **does not** merge them into DBSs (see "Gotchas" in the
-README) — they stay as SBSs.
+README), so they stay as SBSs. When a VCF has SBSs at adjacent positions
+and no DBS row, as this one does, `split_vcf()` gives a message with the
+number of such pairs.
 
 ```{r split-sbs}
 sbs_split <- split_vcf(sbs_vcf, name_of_vcf = "Strelka.SBS.GRCh37.s1")
@@ -96,7 +98,7 @@ sapply(sbs_split[c("SBS", "DBS", "ID")], nrow)
 
 `annotate_sbs_or_dbs_vcf()` adds:
 
-* `seq.<N>bases` — the flanking sequence context (default `seq.21bases`).
+* `seq.<N>bases`: the flanking sequence context (default `seq.21bases`).
 * For ref genomes with a shipped transcript-ranges table (GRCh37 /
   GRCh38 / GRCm38), the transcript-strand columns
   `trans.start.pos`, `trans.end.pos`, `trans.strand`,
@@ -146,15 +148,15 @@ catalog_attrs(cat96)
 ## 7. Plot SBS spectra
 
 ```{r plot-sbs96, fig.height=3.5}
-plot_SBS96(cat96, plot_title = "Strelka.SBS.GRCh37.s1 — SBS96")
+plot_SBS96(cat96, plot_title = "Strelka.SBS.GRCh37.s1: SBS96")
 ```
 
 ```{r plot-sbs192, fig.height=4}
-plot_SBS192(cat192, plot_title = "Strelka.SBS.GRCh37.s1 — SBS192 (stranded)")
+plot_SBS192(cat192, plot_title = "Strelka.SBS.GRCh37.s1: SBS192 (stranded)")
 ```
 
 ```{r plot-sbs1536, fig.height=8}
-plot_SBS1536(cat1536, plot_title = "Strelka.SBS.GRCh37.s1 — SBS1536")
+plot_SBS1536(cat1536, plot_title = "Strelka.SBS.GRCh37.s1: SBS1536")
 ```
 
 ## 8. Build and plot ID spectra
@@ -185,15 +187,15 @@ cat_id476 <- vcf_to_id_catalog(id_ann, type = "ID476", ref_genome = "GRCh37",
 ```
 
 ```{r plot-id83, fig.height=3.5}
-plot_ID83(cat_id83, plot_title = "Strelka.ID.GRCh37.s1 — ID83")
+plot_ID83(cat_id83, plot_title = "Strelka.ID.GRCh37.s1: ID83")
 ```
 
 ```{r plot-id89, fig.height=4}
-plot_ID89(cat_id89, plot_title = "Strelka.ID.GRCh37.s1 — ID89")
+plot_ID89(cat_id89, plot_title = "Strelka.ID.GRCh37.s1: ID89")
 ```
 
 ```{r plot-id476, fig.height=10}
-plot_ID476(cat_id476, plot_title = "Strelka.ID.GRCh37.s1 — ID476")
+plot_ID476(cat_id476, plot_title = "Strelka.ID.GRCh37.s1: ID476")
 ```
 
 ## 9. Counts ↔ density
@@ -209,7 +211,7 @@ attr(cat96_density, "counts_or_density")
 
 ```{r plot-sbs96-density, fig.height=3.5}
 plot_SBS96(cat96_density,
-           plot_title = "Strelka.SBS.GRCh37.s1 — SBS96 (density)")
+           plot_title = "Strelka.SBS.GRCh37.s1: SBS96 (density)")
 ```
 
 ## 10. Collapse from finer to coarser resolutions
@@ -234,15 +236,15 @@ identical(as.numeric(cat96), as.numeric(cat96_back))
 
 ## See also
 
-* `?read_vcf` — the caller-agnostic reader.
-* `?annotate_sbs_or_dbs_vcf` — sequence context + transcript strand
+* `?read_vcf`: the caller-agnostic reader.
+* `?annotate_sbs_or_dbs_vcf`: sequence context + transcript strand
   for SBS / DBS.
-* `?annotate_id_vcf` — indel justification + classification (COSMIC 83
+* `?annotate_id_vcf`: indel justification + classification (COSMIC 83
   / Koh 89 / Koh 476) + transcript strand.
-* `?vcf_to_sbs_catalog`, `?vcf_to_dbs_catalog`, `?vcf_to_id_catalog` —
+* `?vcf_to_sbs_catalog`, `?vcf_to_dbs_catalog`, `?vcf_to_id_catalog`:
   per-variant-type functions that build spectra.
-* `?transform_catalog` / `?collapse_catalog` — counts ↔ density and
+* `?transform_catalog` / `?collapse_catalog`: counts ↔ density and
   finer-to-coarser collapse.
-* `?check_and_remove_discarded_variants` — optional defensive QC.
+* `?check_and_remove_discarded_variants`: optional defensive QC.
 * The README's "Gotchas" section documents the cases this pipeline
   intentionally leaves to the user.

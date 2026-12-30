@@ -12,7 +12,10 @@ justify_id_vcf(
   name.of.VCF = NULL,
   suppress.discarded.variants.warnings = TRUE,
   explain_indels = 1,
-  context_width_multiplier = 20L
+  context_width_multiplier = 20L,
+  trans_ranges = NULL,
+  not_in_genome = c("stop", "drop"),
+  not_in_transcripts = c("drop", "stop")
 )
 }
 \arguments{
@@ -36,6 +39,21 @@ justified (via messages), if 2, generate messages for all indels.}
 
 \item{context_width_multiplier}{Used to guess how much sequence on each side
 of an indel is needed to categorize it.}
+
+\item{trans_ranges}{Optional transcript-ranges \code{data.table}. If \code{NULL},
+the table of the package is used when there is one for \code{ref.genome}.
+This function uses only the chromosomes of the table, for the test
+that \code{not_in_transcripts} controls.}
+
+\item{not_in_genome}{What to do with rows whose chromosome is not a
+sequence of \code{ref.genome}. \code{"stop"} stops with an error. \code{"drop"}
+removes the rows and returns them in \code{discarded.variants}. See the
+section "Chromosome names" in \code{\link[=annotate_id_vcf]{annotate_id_vcf()}}.}
+
+\item{not_in_transcripts}{What to do with rows whose chromosome is a
+sequence of \code{ref.genome} but is not in the transcript table. \code{"drop"}
+removes the rows and returns them in \code{discarded.variants}. \code{"stop"}
+stops with an error.}
 }
 \value{
 A list of elements:
@@ -75,6 +93,11 @@ leftmost position that gives the same sequence and rewrites \code{POS},
 original position is \code{POS + pos_shift}. All later steps, including
 transcript-strand annotation and classification, use the left-justified
 \code{POS}, \code{REF} and \code{ALT}.
+
+Before that, the chromosome of each row is tested against \code{ref.genome}
+and the transcript table, and chromosome names are matched to the
+sequences of the genome, as the section "Chromosome names" of
+\code{\link[=annotate_id_vcf]{annotate_id_vcf()}} describes.
 }
 \examples{
 # See tests/testthat/test_indel_classification.R for an end-to-end example

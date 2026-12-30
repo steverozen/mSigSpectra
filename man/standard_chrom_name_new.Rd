@@ -23,7 +23,13 @@ each discarded row gets a \code{discarded.reason} column.
 \description{
 Splits \code{df} into rows with canonical chromosome names and rows with
 non-standard chromosome names (those containing any of \code{GL}, \code{KI},
-\code{random}, \code{Hs}, \code{M}, \code{JH}, \code{fix}, \code{alt}). Emits a warning when any
-rows are discarded.
+\code{random}, \code{Hs}, \code{M}, \code{JH}, \code{fix}, \code{alt}, \code{NC_007605}, \code{hs37d5}). Emits a
+warning when rows are discarded.
+}
+\details{
+\code{\link[=check_and_remove_discarded_variants]{check_and_remove_discarded_variants()}} uses this function, because it
+is not given a reference genome. The annotators use
+\code{select_rows_by_chromosome()}, which compares each chromosome with the
+reference genome and the transcript table.
 }
 \keyword{internal}

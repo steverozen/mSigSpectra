@@ -3,7 +3,7 @@
 Build mutational-spectrum catalogs from VCF files.
 
 mSigSpectra is the **lean, variant-caller-agnostic successor to
-[ICAMS](https://github.com/steverozen/ICAMS)** — it keeps the numerical
+[ICAMS](https://github.com/steverozen/ICAMS)**. It keeps the numerical
 core (VCF reading, annotation, indel justification, and SBS / DBS / ID
 spectrum construction) and drops everything else. **Plotting is now handled
 by the separate [`mSigPlot`](https://github.com/steverozen/mSigPlot)
@@ -13,21 +13,24 @@ intentionally out of scope.
 ## What it does
 
 ```
-read_vcf()  →  split_vcf()  →  annotate_vcf()  →  vcf_to_catalog()
+read_vcf()  →  split_vcf()  →  annotate_sbs_or_dbs_vcf()  →  vcf_to_sbs_catalog()
+                              annotate_sbs_or_dbs_vcf()  →  vcf_to_dbs_catalog()
+                              annotate_id_vcf()          →  vcf_to_id_catalog()
 ```
 
-* `read_vcf()` — reads any VCF file body. **Variant-caller-agnostic:** it does
+* `read_vcf()` reads any VCF file body. **Variant-caller-agnostic:** it does
   not parse `FORMAT` / sample columns or extract VAF.
-* `split_vcf()` — partitions a VCF into SBS / DBS / ID sub-tables by
+* `split_vcf()` partitions a VCF into SBS / DBS / ID sub-tables by
   `REF`/`ALT` length alone.
-* `annotate_vcf()` — adds flanking sequence context
-  (`BSgenome::getSeq`), transcript strand
-  (`GenomicRanges::findOverlaps` against shipped GENCODE tables), and —
-  for indels — left-justifies and categorizes them
-  (COSMIC-83 / Koh-89 / Koh-476).
-* `vcf_to_catalog()` produces a single spectrum of one of these types:
-  `SBS96`, `SBS192`, `SBS1536`, `DBS78`, `DBS136`, `DBS144`, `ID83`,
-  `ID89`, `ID166`, `ID476`.
+* `annotate_sbs_or_dbs_vcf()` adds flanking sequence context
+  (`BSgenome::getSeq`) and transcript strand
+  (`GenomicRanges::findOverlaps` against shipped GENCODE tables) to
+  substitutions. `annotate_id_vcf()` left-justifies indels and
+  categorizes them (COSMIC-83 / Koh-89 / Koh-476).
+* `vcf_to_sbs_catalog()`, `vcf_to_dbs_catalog()` and
+  `vcf_to_id_catalog()` each produce a single spectrum of one of these
+  types: `SBS96`, `SBS192`, `SBS1536`, `DBS78`, `DBS136`, `DBS144`,
+  `ID83`, `ID89`, `ID166`, `ID476`.
 
 The output is a plain numeric matrix with attributes (`type`,
 `counts_or_density`, `ref_genome`, `region`, `abundance`). **No S3
@@ -65,11 +68,11 @@ library(mSigPlot)
 vcf <- read_vcf("my_sample.vcf", filter = "PASS")
 parts <- split_vcf(vcf)
 
-ann_sbs <- annotate_vcf(parts$SBS, ref_genome = "GRCh38",
-                        variant_type = "SBS")
-sbs96 <- vcf_to_catalog(ann_sbs, type = "SBS96",
-                        ref_genome = "GRCh38", region = "genome",
-                        sample_name = "my_sample")
+ann_sbs <- annotate_sbs_or_dbs_vcf(parts$SBS,
+                                   ref_genome = "GRCh38")$annotated.vcf
+sbs96 <- vcf_to_sbs_catalog(ann_sbs, type = "SBS96",
+                            ref_genome = "GRCh38", region = "genome",
+                            sample_name = "my_sample")
 
 plot_SBS96(sbs96)
 ```
@@ -88,8 +91,8 @@ the caller unchanged, and returns its VCF tables as `data.table`s.
 | ---------------------------------- | ---------------------------------------------------- |
 | `ReadVCFs()` / `SimpleReadVCF()`   | `read_vcf()`, `read_vcfs()`                          |
 | `SplitListOfVCFs()`                | `split_vcf()`                                        |
-| `AnnotateSBSVCF()` / `AnnotateDBSVCF()` / `AnnotateIDVCF()` | `annotate_vcf(variant_type = ...)` |
-| `VCFsToCatalogs()`                 | `vcfs_to_catalogs()`                                 |
+| `AnnotateSBSVCF()` / `AnnotateDBSVCF()` / `AnnotateIDVCF()` | `annotate_sbs_or_dbs_vcf()`, `annotate_id_vcf()` |
+| `VCFsToCatalogs()`                 | `vcf_to_sbs_catalog()`, `vcf_to_dbs_catalog()`, `vcf_to_id_catalog()`, one VCF at a time |
 | `as.catalog()`                     | `as_catalog()`                                       |
 | `TransformCatalog()`               | `transform_catalog()`                                |
 | `ReadCatalog()` / `WriteCatalog()` | `read_catalog()` / `write_catalog()`                 |
@@ -112,10 +115,17 @@ the caller / VCF source has any of the following quirks:
 Some callers (notably Strelka) emit a real DBS as two adjacent SBSs at
 positions *p* and *p+1*. ICAMS's Strelka-specific code path tried to
 detect these by VAF similarity and merged them into a single DBS row.
-**mSigSpectra never does this** — the result is one fewer DBS and two
+**mSigSpectra never does this.** The result is one fewer DBS and two
 extra SBSs per pair. If your VCFs come from such a caller and you need
 DBSs, merge adjacent SBSs yourself (using your own VAF column) **before
 calling `split_vcf()`**.
+
+`split_vcf()` gives a message when a VCF has SBSs at adjacent positions
+and no DBS row, with the number of such pairs. In six VCFs of one set of
+colorectal cancer genomes, 2,734 pairs of SBSs are at adjacent positions
+and not one row is a DBS. Two SBSs at adjacent positions can also be two
+separate mutations, so the message is a hint to look at the caller, not a
+count of doublets.
 
 ### 2. Multi-allelic sites: `ALT = "G,T"` style
 
@@ -262,9 +272,10 @@ DBS.
 ### 5. Ambiguous reference bases
 
 Variants with non-`{A,C,G,T}` REF bases (e.g. `N`) cannot be
-canonicalized.  `check_and_remove_discarded_variants()` removes them;
-`vcf_to_catalog()` ultimately drops them when the pentanucleotide
-context contains `N` and warns.
+canonicalized.  `check_and_remove_discarded_variants()` removes them.
+`vcf_to_sbs_catalog()` drops a substitution whose pentanucleotide
+context contains `N`, and `vcf_to_dbs_catalog()` drops a doublet whose
+tetranucleotide context contains `N`. Each gives a warning.
 
 An indel whose inserted or deleted bases include an undetermined base,
 such as `REF = "A"`, `ALT = "AN"` or `ALT = "ANN"`, is not annotated.
@@ -281,20 +292,25 @@ different indels" in `?vcf_to_id_catalog`.
 ### 6. FILTER conventions vary by caller
 
 The default `read_vcf(filter = TRUE)` keeps rows where `FILTER` is in
-`{"PASS", ".", ""}` — the union of common caller defaults. **This is
-not bit-exact compatible with any single caller** — Strelka and Mutect
-keep only `"PASS"`, Freebayes uses `"."`. If you need parity with one
+`{"PASS", ".", ""}`, the union of common caller defaults. **This is
+not bit-exact compatible with any single caller.** Strelka and Mutect
+keep only `"PASS"`, and Freebayes uses `"."`. If you need parity with one
 specific caller, pass `filter = "PASS"` (or your caller's exact
 status string) explicitly.
 
 ### 7. Chromosome names
 
-**Mitochondrial and unplaced sequences are not annotated.**
-`annotate_id_vcf()`, `annotate_sbs_or_dbs_vcf()` and
-`check_and_remove_discarded_variants()` remove a
-row when its `CHROM` contains `GL`, `KI`, `random`, `M`, `JH`, `fix` or
-`alt`, or starts with `Hs`. The test is case sensitive and looks at part of
-the name, so all of these are removed:
+**Two tests decide which rows are annotated.** `annotate_id_vcf()` and
+`annotate_sbs_or_dbs_vcf()` compare the chromosome of each row with the
+reference genome and with the transcript table:
+
+| Test | A row that fails it | Argument and its default |
+|---|---|---|
+| Is the chromosome a sequence of the reference genome? | stops the function, or is removed with `"drop"` | `not_in_genome = "stop"` |
+| Is the chromosome in the transcript table? | is removed, or stops the function with `"stop"` | `not_in_transcripts = "drop"` |
+
+The transcript tables of the package have the autosomes, X and Y. So for
+`"GRCh37"`, `"GRCh38"` and `"GRCm38"` the second test removes all of these:
 
 | `CHROM` | What it is |
 |---|---|
@@ -302,31 +318,71 @@ the name, so all of these are removed:
 | `GL000220.1`, `chrUn_KI270742v1` | unplaced sequence |
 | `chr1_KI270706v1_random` | unlocalized sequence |
 | `chr1_KI270762v1_alt`, `chr1_KN196472v1_fix` | alternate and fix sequences of GRCh38 |
+| `NC_007605`, `hs37d5` | Epstein-Barr virus sequence and decoy sequence of `BSgenome.Hsapiens.1000genomes.hs37d5` |
 
-The removed rows are returned in `discarded.variants` with a reason such as
-`Chromosome name contains "M"`. For `BSgenome.Hsapiens.UCSC.hg38` and
-`BSgenome.Mmusculus.UCSC.mm10` this leaves the autosomes, X and Y. For
-`BSgenome.Hsapiens.1000genomes.hs37d5` it also leaves the Epstein-Barr
-virus sequence `NC_007605` and the decoy sequence `hs37d5`, and an indel on
-one of them is annotated like the others. Remove those rows yourself if
-your VCFs have them. Before version 0.1.4 `annotate_sbs_or_dbs_vcf()` did
-not remove these rows and stopped with an error when the VCF had one.
+The removed rows are returned in `discarded.variants` with the reason
+`Chromosome is not in the transcript table`.
 
-**`chr1` and `1` are both accepted.** The annotators add or remove a
-lowercase `chr` prefix when they look up the reference genome and the
-transcript table, so the VCF and the genome do not have to agree. `CHROM`
-is returned as it was given. Three things are not handled:
+The first test stops the function for a chromosome that the genome does not
+have, because that usually means that the wrong genome was given or that
+the names are written in another form. Set `not_in_genome = "drop"` for a
+VCF with rows on sequences that the genome package lacks, such as `chrEBV`
+or the HLA sequences of some GRCh38 alignments. Those rows are then
+returned in `discarded.variants` with the reason
+`Chromosome is not in the reference genome`. Even with `"drop"` the
+function stops when the genome has none of the chromosomes of the VCF.
 
-* A VCF that mixes the two forms, such as `chr1` and `2`, stops with an
-  error saying that the naming of chromosomes in the VCF is not consistent.
-* A prefix that is not lowercase, such as `Chr1` or `CHR1`, stops with an
-  error saying that the chromosome names in the VCF are not in the
-  reference genome. Rename the chromosomes first.
-* A name that is neither removed nor a sequence of the reference genome
-  stops with the same error.
+**A genome without a transcript table.** The package has a transcript table
+for three genome packages: `BSgenome.Hsapiens.1000genomes.hs37d5`,
+`BSgenome.Hsapiens.UCSC.hg38` and `BSgenome.Mmusculus.UCSC.mm10`. For a
+BSgenome object of another package there is none, unless you pass one in
+`trans_ranges`. Only the first test is then made. Variants on every
+sequence of the genome are annotated, the mitochondrial chromosome
+included, and a message says so. Remove rows from the VCF beforehand to
+leave sequences out.
 
-For a human genome `23` and `24` are read as X and Y, and for a mouse
-genome `20` and `21`.
+Before version 0.1.4 the rows to remove were found with a list of name
+patterns, such as `M` and `GL`. `annotate_sbs_or_dbs_vcf()` did not remove
+such rows and stopped with an error when the VCF had one, and both
+annotators stopped with an error for a row on `NC_007605` or `hs37d5`.
+`check_and_remove_discarded_variants()`, which is not given a reference
+genome, still uses the name patterns.
+
+**A chromosome name does not have to be written as the genome writes it.**
+The annotators match each name of the VCF to a sequence of the reference
+genome as follows, and return `CHROM` as it was given:
+
+| In the VCF | Matches in the genome | When |
+|---|---|---|
+| `1`, `chr1` | `1` or `chr1`, whichever the genome has | always |
+| `23`, `chr23` | `X` or `chrX` | human genome |
+| `24`, `chr24` | `Y` or `chrY` | human genome |
+| `20`, `chr20` | `X` or `chrX` | mouse genome |
+| `21`, `chr21` | `Y` or `chrY` | mouse genome |
+| `M`, `MT`, `chrM`, `chrMT` | the mitochondrial sequence, under the name that the genome has for it | always |
+
+An exact match is tried first, so `20` is chromosome 20 for a human genome
+and X only for a mouse genome. The match is case sensitive. Three things
+are not handled:
+
+* A VCF that mixes names with and without the prefix, such as `chr1` and
+  `2`, stops with an error saying that the naming of chromosomes in the VCF
+  is not consistent.
+* A VCF that has two names of one chromosome, such as `23` and `X`, stops
+  with an error.
+* A prefix that is not lowercase, such as `Chr1` or `CHR1`, is not matched.
+  The first test treats such a name as a chromosome that the genome does
+  not have. Rename the chromosomes first.
+
+**The lower-level functions do not remove rows.** `add_seq_context()` and
+`add_transcript_strand()` are the steps that the annotators call after the
+two tests. Called on their own, they stop with an error where an annotator
+would remove a row: `add_seq_context()` for a chromosome that the genome
+does not have and for a position at the end of a chromosome, and
+`add_transcript_strand()` for a chromosome that the transcript table does
+not have, such as `MT`. `add_seq_context()` gives a mitochondrial row its
+sequence context like the others. `justify_id_vcf()` makes the two tests
+itself and has the same two arguments.
 
 **An indel at the very end of a chromosome is not annotated.**
 `annotate_id_vcf()` reads the reference sequence on both sides of an indel,
@@ -353,9 +409,7 @@ parts <- split_vcf(clean$df, name_of_vcf = file)
 
 ## Status
 
-* Version 0.0.1.
 * `R CMD check`: 0 errors, 0 warnings.
-* 235 testthat assertions across 13 test files.
 * SBS96 spectrum construction is bit-exact against ICAMS for Mutect VCFs.
   It diverges from ICAMS's Strelka path by the documented
   no-adjacency-merge design choice.

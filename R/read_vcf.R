@@ -22,7 +22,7 @@
 #'
 #' @param file Path or URL to the VCF file.
 #' @param filter Controls which rows are kept based on the `FILTER` column:
-#'   * `TRUE` (default): keep rows where `FILTER %in% c("PASS", ".", "")` —
+#'   * `TRUE`: keep rows where `FILTER %in% c("PASS", ".", "")`,
 #'     the union of passing values across common callers.
 #'   * `FALSE` or `NULL`: keep all rows.
 #'   * A character vector: keep rows where `FILTER %in% filter`.

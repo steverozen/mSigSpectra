@@ -34,7 +34,17 @@ output spectrum.}
 column is \code{"PASS"}.}
 
 \item{clip_le_9}{If \code{TRUE}, drop variants with repeat count
-\code{R > 9}, approximating PCAWG indel calling.}
+\code{R > 9}, approximating PCAWG indel calling. \code{R} is the column of that name in the
+annotated VCF, the number of copies of the shortest repeat unit. The
+row names are the same for both values. With \code{TRUE}, a row whose repeat
+count is open-ended, such as \code{Del(C):R(6,)} or \verb{DEL:C:1:5+}, therefore
+holds only the indels in repeats of up to 9 units. A few other rows
+lose indels too, mostly in the COSMIC_83 scheme, whose row names count
+copies of the whole deleted or inserted sequence: a deletion of \code{AA}
+from a run of ten \code{A}s is in the row \code{DEL:repeats:2:4} and has
+\code{R = 10}. The spectrum does not record which value was used, so it is
+up to the user to keep track of it, and of other clipping applied to
+the VCF beforehand.}
 }
 \value{
 A single-column numeric matrix with spectrum attributes (see

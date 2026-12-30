@@ -11,7 +11,7 @@ read_vcf(file, filter = TRUE, name_of_vcf = NULL)
 
 \item{filter}{Controls which rows are kept based on the \code{FILTER} column:
 \itemize{
-\item \code{TRUE} (default): keep rows where \code{FILTER \%in\% c("PASS", ".", "")} —
+\item \code{TRUE}: keep rows where \code{FILTER \%in\% c("PASS", ".", "")},
 the union of passing values across common callers.
 \item \code{FALSE} or \code{NULL}: keep all rows.
 \item A character vector: keep rows where \code{FILTER \%in\% filter}.

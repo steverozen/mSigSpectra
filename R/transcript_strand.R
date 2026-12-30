@@ -114,8 +114,9 @@ rename_column_if_present <- function(df, col) {
 #' its `POS`, via [GenomicRanges::findOverlaps()] with `type = "within"`,
 #' and appends columns `trans.start.pos`, `trans.end.pos`, `trans.strand`,
 #' `trans.Ensembl.gene.ID`, `trans.gene.symbol`, plus `bothstrand` (TRUE if
-#' the variant falls in transcripts on both strands) and `count` (number of
-#' transcripts the variant falls in).
+#' the variant falls in transcripts on both strands) and `count` (the
+#' number of rows of the variant: the number of transcripts it falls in,
+#' or 1 when it is in none).
 #'
 #' **A variant in more than one transcript gets one row per transcript**, so
 #' the output can have more rows than `df`. The rows of one variant differ
@@ -149,6 +150,18 @@ rename_column_if_present <- function(df, col) {
 #' of the left-aligned indel, and left-alignment can move `POS` across a
 #' transcript boundary. ICAMS has the same behavior. It is kept in this
 #' version for consistency and will be fixed in a later release.
+#'
+#' The chromosome names of `df` are matched to those of the transcript
+#' table with or without the prefix `chr`, and with `23` and `24` (human
+#' genome) or `20` and `21` (mouse genome) read as X and Y.
+#'
+#' This function does not remove rows. A chromosome that the transcript
+#' table does not have, such as the mitochondrial chromosome with the
+#' tables of the package, stops it with an error. So does a `df` that has
+#' two names of one chromosome, such as `23` and `X`. [annotate_id_vcf()]
+#' and [annotate_sbs_or_dbs_vcf()] remove the rows on such chromosomes
+#' before they call this function (see the section "Chromosome names" in
+#' [annotate_id_vcf()]).
 #'
 #' If `trans_ranges` is `NULL` and no shipped table is available for the
 #' given `ref_genome`, returns `df` as a `data.table` unchanged (no strand
@@ -232,9 +245,15 @@ add_transcript_strand <- function(df, ref_genome, trans_ranges = NULL,
   data.table::setorder(dt, .orig_row)
   dt[, .orig_row := NULL]
 
+  # A variant is CHROM, POS, REF and ALT. REF is not a required column, so
+  # it is used only when it is there. Without REF, two deletions of
+  # different lengths at one position, which have the same ALT, were
+  # counted together, and count was twice the number of transcripts (fixed
+  # in 0.1.4).
+  variant_cols <- intersect(c("CHROM", "POS", "REF", "ALT"), names(dt))
   dt[, bothstrand := ("+" %in% strand) && ("-" %in% strand),
-     by = .(CHROM, ALT, POS)]
-  dt[, count := .N, by = .(CHROM, ALT, POS)]
+     by = variant_cols]
+  dt[, count := .N, by = variant_cols]
 
   dt[strand == "-", c("end", "start") := .(start, end)]
 

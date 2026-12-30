@@ -34,6 +34,15 @@
 #' via `SplitOneVCF` for Strelka-style VCFs). Users who want that behavior
 #' should apply it as a post-processing step with their own VAF column.
 #'
+#' Some variant callers write a doublet substitution as two single base
+#' substitutions at adjacent positions. Each is then counted as two SBSs,
+#' and the DBS table is empty. When the VCF has SBSs at adjacent positions
+#' and no DBS row, `split_vcf()` gives a message with the number of such
+#' pairs. It needs the columns `CHROM` and `POS` for this, and it does not
+#' change the rows. Two SBSs at adjacent positions can also be two separate
+#' mutations, so the message is a hint to look at the caller, not a count
+#' of doublets.
+#'
 #' @param vcf A VCF as a `data.frame`, a `data.table` or a tibble, with at least
 #'   `REF` and `ALT` columns. It is converted to a
 #'   `data.table`, and the table of the caller is not changed.
@@ -80,6 +89,21 @@ split_vcf <- function(vcf, name_of_vcf = NULL) {
   id_i  <- ref_n != alt_n
   other_i <- !(sbs_i | dbs_i | id_i)
 
+  # A hint for VCFs from callers that write a doublet as two adjacent SBSs.
+  if (!any(dbs_i)) {
+    n_adjacent <- count_adjacent_sbs_pairs(vcf[sbs_i, ])
+    if (n_adjacent > 0L) {
+      message(
+        "In ", vcf_label(name_of_vcf), " ", n_adjacent,
+        " pair(s) of single base substitutions are at adjacent positions ",
+        "and there are no doublet substitution rows. If the variant caller ",
+        "writes a doublet as two single base substitutions, each is counted ",
+        "as two single base substitutions and the doublet spectrum is ",
+        "empty. split_vcf() does not merge them. See ?split_vcf."
+      )
+    }
+  }
+
   discarded <- if (any(other_i)) {
     d <- vcf[other_i, ]
     d$discarded.reason <-
@@ -105,4 +129,29 @@ split_vcf <- function(vcf, name_of_vcf = NULL) {
     ID  = vcf[id_i, ],
     discarded = discarded
   )
+}
+
+#' Count pairs of single base substitutions at adjacent positions
+#'
+#' @param sbs A `data.table` of single base substitutions.
+#'
+#' @return The number of positions that have a substitution and whose next
+#'   position on the same chromosome has one too. 0 when `sbs` has no
+#'   `CHROM` column or no numeric `POS` column.
+#'
+#' @keywords internal
+#' @noRd
+count_adjacent_sbs_pairs <- function(sbs) {
+  if (nrow(sbs) < 2L || !all(c("CHROM", "POS") %in% names(sbs)) ||
+      !is.numeric(sbs$POS)) {
+    return(0L)
+  }
+  # Two substitutions at one position are one position here.
+  pos <- unique(data.table::data.table(
+    CHROM = as.character(sbs$CHROM), POS = sbs$POS
+  ))
+  if (nrow(pos) < 2L) return(0L)
+  data.table::setorder(pos, CHROM, POS)
+  n <- nrow(pos)
+  sum(pos$CHROM[-1L] == pos$CHROM[-n] & pos$POS[-1L] - pos$POS[-n] == 1)
 }

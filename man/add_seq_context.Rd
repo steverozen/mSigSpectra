@@ -14,8 +14,8 @@ add_seq_context(df, ref_genome, seq_context_width = 10, name_of_vcf = NULL)
 \item{ref_genome}{A BSgenome object or a character identifier accepted by
 \code{\link[=normalize_genome_arg]{normalize_genome_arg()}}.}
 
-\item{seq_context_width}{Number of flanking bases on each side (default 10,
-producing a 21-base window).}
+\item{seq_context_width}{Number of flanking bases on each side. A width
+of 10 gives a window of 21 bases.}
 
 \item{name_of_vcf}{Optional VCF name used in warning/error messages.}
 }
@@ -27,4 +27,22 @@ producing a 21-base window).}
 Extracts \code{seq_context_width} bases upstream and downstream of each variant
 position from the reference genome and attaches them as a new column
 named \verb{seq.<N>bases} where \code{N = 2 * seq_context_width + 1}.
+}
+\details{
+The chromosome names of \code{df} are matched to the sequences of the genome
+as the table in the section "Chromosome names" of \code{\link[=annotate_id_vcf]{annotate_id_vcf()}}
+shows, so \code{1} and \code{chr1} are both accepted.
+
+This function does not remove rows, unlike \code{\link[=annotate_sbs_or_dbs_vcf]{annotate_sbs_or_dbs_vcf()}},
+which calls it after removing the rows that cannot be annotated:
+\itemize{
+\item A chromosome that the genome does not have stops the function with an
+error.
+\item A position within \code{seq_context_width} bases of the first or last base
+of its chromosome stops the function with an error from
+\code{\link[BSgenome:getSeq]{BSgenome::getSeq()}}, because the window does not fit.
+\item A row on a sequence of the genome that is not an autosome, X or Y,
+such as the mitochondrial chromosome, is given its context like the
+others.
+}
 }

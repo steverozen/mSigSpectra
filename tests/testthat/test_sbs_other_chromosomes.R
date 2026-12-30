@@ -31,9 +31,9 @@ test_that("a substitution on MT or an unplaced sequence is removed", {
     ))
     expect_equal(unique(a$annotated.vcf$CHROM), "1")
     expect_setequal(a$discarded.variants$CHROM, c("MT", "GL000220.1"))
-    expect_setequal(
+    expect_equal(
       a$discarded.variants$discarded.reason,
-      c("Chromosome name contains \"M\"", "Chromosome name contains \"GL\"")
+      rep("Chromosome is not in the transcript table", 2)
     )
     catalog <- vcf_to_sbs_catalog(a, type = "SBS96", ref_genome = "GRCh37")
     expect_equal(sum(catalog), 1)
@@ -46,7 +46,7 @@ test_that("removing a substitution on MT gives a warning", {
   vcf <- sbs_rows(c("1", "MT"), c(1000200L, 100L), g)
   expect_warning(
     annotate_sbs_or_dbs_vcf(vcf, ref_genome = "GRCh37", name_of_vcf = "t"),
-    "chromosome names that contain 'M'"
+    "1 of 2 rows are on chromosomes that are not in the transcript table"
   )
 })
 
@@ -143,7 +143,7 @@ test_that("a substitution at the start of a chromosome is removed too", {
   expect_equal(unique(a$annotated.vcf$POS), 1000200L)
   expect_setequal(
     a$discarded.variants$discarded.reason,
-    c("Chromosome name contains \"M\"",
+    c("Chromosome is not in the transcript table",
       "Sequence context extends beyond the end of the chromosome")
   )
 })

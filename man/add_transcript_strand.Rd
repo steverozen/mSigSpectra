@@ -7,8 +7,9 @@
 add_transcript_strand(df, ref_genome, trans_ranges = NULL, name_of_vcf = NULL)
 }
 \arguments{
-\item{df}{A VCF as a data frame / data.table with columns \code{CHROM},
-\code{POS}, \code{ALT}.}
+\item{df}{A VCF as a \code{data.frame}, a \code{data.table} or a tibble, with columns
+\code{CHROM}, \code{POS}, \code{ALT}. It is converted to a
+\code{data.table}, and the table of the caller is not changed.}
 
 \item{ref_genome}{A BSgenome object or a character identifier accepted by
 \code{\link[=normalize_genome_arg]{normalize_genome_arg()}}.}
@@ -70,5 +71,6 @@ version for consistency and will be fixed in a later release.
 
 If \code{trans_ranges} is \code{NULL} and no shipped table is available for the
 given \code{ref_genome}, returns \code{df} as a \code{data.table} unchanged (no strand
-columns added). If \code{df} has zero rows, it is returned unchanged.
+columns added). If \code{df} has zero rows, it is returned as a \code{data.table}
+without new columns.
 }

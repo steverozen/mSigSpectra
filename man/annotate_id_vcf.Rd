@@ -17,7 +17,9 @@ annotate_id_vcf(
 )
 }
 \arguments{
-\item{vcf}{An in-memory ID VCF as a \code{data.frame} / \code{data.table}. Expects
+\item{vcf}{An in-memory ID VCF as a \code{data.frame}, a \code{data.table} or a
+tibble. It is converted to a
+\code{data.table}, and the table of the caller is not changed. Expects
 a "context base" to the left of the indel, e.g. \code{REF = "ACG"},
 \code{ALT = "A"} (deletion of \code{CG}) or \code{REF = "A"}, \code{ALT = "ACC"} (insertion
 of \code{CC}).}
@@ -48,7 +50,8 @@ transcript-ranges table is available.}
 \value{
 A list with:
 \itemize{
-\item \code{annotated.vcf}: the input VCF with new columns \code{seq.context},
+\item \code{annotated.vcf}: a \code{data.table}, the input VCF with new columns
+\code{seq.context},
 \code{seq.context.width}, \code{pos_shift}, \code{COSMIC_83}, \code{Koh_89}, \code{Koh_476},
 and (when transcript ranges are available) the transcript columns of
 \code{\link[=add_transcript_strand]{add_transcript_strand()}}, including \code{trans.strand} and \code{bothstrand}.
@@ -56,7 +59,8 @@ and (when transcript ranges are available) the transcript columns of
 so \code{annotated.vcf} can have more rows than \code{vcf} (see
 \code{\link[=add_transcript_strand]{add_transcript_strand()}}). To add a genic / intergenic label, call
 \code{\link[=add_dna_region]{add_dna_region()}} on it.
-\item \code{discarded.variants}: the rows that were not annotated, with the
+\item \code{discarded.variants}: a \code{data.table} of the rows that were not
+annotated, with the
 reason in the column \code{discarded.reason}, or \code{NULL} if every row was
 annotated. See the sections "Chromosome names" and "Rows that are not
 annotated".

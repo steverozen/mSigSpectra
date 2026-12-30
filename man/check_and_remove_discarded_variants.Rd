@@ -11,7 +11,9 @@ check_and_remove_discarded_variants(
 )
 }
 \arguments{
-\item{vcf}{A VCF as a data.frame / data.table.}
+\item{vcf}{A VCF as a \code{data.frame}, a \code{data.table} or a tibble. It is
+converted to a \code{data.table}, and the table of the caller is not
+changed.}
 
 \item{name_of_vcf}{Optional name, used in warning messages.}
 
@@ -20,9 +22,9 @@ names to keep. It replaces the test on the chromosome name described
 above.}
 }
 \value{
-A list with element \code{df}, the retained rows of \code{vcf} (same
-class as the input), and, only when at least one row was removed,
-element \code{discarded.variants}, a data.table of the removed rows with
+A list with element \code{df}, a \code{data.table} of the retained rows
+of \code{vcf}, and, only when at least one row was removed,
+element \code{discarded.variants}, a \code{data.table} of the removed rows with
 an added character column \code{discarded.reason} explaining why each
 row was discarded.
 }

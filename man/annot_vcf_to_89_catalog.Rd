@@ -13,7 +13,8 @@ annot_vcf_to_89_catalog(
 )
 }
 \arguments{
-\item{annot_vcf}{A data frame with at least columns
+\item{annot_vcf}{A \code{data.frame}, a \code{data.table} or a tibble
+(the table of the caller is not changed) with at least columns
 \code{CHROM}, \code{POS}, \code{ALT}, and \code{Koh_89}.
 \code{REF} is used to tell variants apart when it is present.
 If \code{FILTER_PASS} is \code{TRUE}, a \code{FILTER} column

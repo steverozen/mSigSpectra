@@ -17,7 +17,9 @@ justify_id_vcf(
 }
 \arguments{
 \item{ID.vcf}{An in-memory ID (insertion/deletion) VCF as a
-\code{data.frame}. This function expects that there is a "context base" to
+\code{data.frame}, a \code{data.table} or a tibble. It is converted to
+a \code{data.table}, and the table of the caller is not changed. This
+function expects that there is a "context base" to
 the left, for example REF = ACG, ALT = A (deletion of CG) or REF = A, ALT =
 ACC (insertion of CC).}
 
@@ -38,14 +40,16 @@ of an indel is needed to categorize it.}
 \value{
 A list of elements:
 \itemize{
-\item \code{annotated.vcf}: The original VCF data
-frame in which \code{POS}, \code{REF} and \code{ALT} with new columns added to the input data frame:
+\item \code{annotated.vcf}: A \code{data.table}, the input VCF with
+\code{POS}, \code{REF} and \code{ALT} rewritten for the left-justified indel and with
+these new columns:
 \itemize{
 \item \code{seq.context}: The sequence embedding the variant.
 \item \code{seq.context.width}: The width of \code{seq.context} to the left of the indel
 \item \code{pos_shift}
 }
-\item \code{discarded.variants}: \strong{Non-NULL only if} there are variants
+\item \code{discarded.variants}: A \code{data.table}.
+\strong{Non-NULL only if} there are variants
 that were excluded from the analysis. See the added extra column
 \code{discarded.reason} for more details.
 }

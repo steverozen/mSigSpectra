@@ -98,15 +98,17 @@ remove_duplicated_variant_rows <- function(df, name_of_vcf = NULL) {
 #' prefix, which the annotators do when they look up the reference genome
 #' (see the section "Chromosome names" in [annotate_id_vcf()]).
 #'
-#' @param vcf A VCF as a data.frame / data.table.
+#' @param vcf A VCF as a `data.frame`, a `data.table` or a tibble. It is
+#'   converted to a `data.table`, and the table of the caller is not
+#'   changed.
 #' @param name_of_vcf Optional name, used in warning messages.
 #' @param chr_names_to_process Optional character vector of chromosome
 #'   names to keep. It replaces the test on the chromosome name described
 #'   above.
 #'
-#' @return A list with element `df`, the retained rows of `vcf` (same
-#'   class as the input), and, only when at least one row was removed,
-#'   element `discarded.variants`, a data.table of the removed rows with
+#' @return A list with element `df`, a `data.table` of the retained rows
+#'   of `vcf`, and, only when at least one row was removed,
+#'   element `discarded.variants`, a `data.table` of the removed rows with
 #'   an added character column `discarded.reason` explaining why each
 #'   row was discarded.
 #'
@@ -114,9 +116,9 @@ remove_duplicated_variant_rows <- function(df, name_of_vcf = NULL) {
 check_and_remove_discarded_variants <- function(vcf,
                                                 name_of_vcf = NULL,
                                                 chr_names_to_process = NULL) {
+  vcf <- as_vcf_data_table(vcf)
   if (nrow(vcf) == 0L) return(list(df = vcf))
 
-  vcf <- data.table::as.data.table(vcf)
   discarded <- vcf[0, ]
 
   # One ALT allele per row, before every other check, so that "GC,GT" on one

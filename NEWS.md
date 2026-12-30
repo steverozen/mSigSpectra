@@ -19,9 +19,11 @@
   spellings of one class is reported separately, because converting it would
   merge the counts of the two mutational classes silently.
 
-* The catalogs now count every variant when two variants are at one
+* The spectra now count every variant when two variants are at one
   position. A variant is identified by `CHROM`, `POS`, `REF` and `ALT`, and
-  only rows that agree on all four are counted once. Three cases changed:
+  only rows that agree on all four are counted once. `vcf_to_sbs_catalog()`
+  already counted two substitutions at one position that were on two rows.
+  Three cases changed:
 
   * Two indel rows with the same `CHROM` and `POS` but different `REF`. A VCF
     writes an indel in a repeat at the base to the left of the repeat, so a
@@ -32,11 +34,12 @@
   * Two indel rows with the same `CHROM`, `POS` and `REF` but different
     `ALT`, such as two different insertions. Previously
     `check_and_remove_discarded_variants()`, which `annotate_id_vcf()` calls,
-    discarded both.
+    discarded both. It discarded two substitution rows of this kind as
+    well.
   * One row that lists several `ALT` alleles separated by commas, such as
     `REF = "G"`, `ALT = "A,C"`. `split_vcf()` and
     `check_and_remove_discarded_variants()` now split it into one row per
-    allele, with a message, so it gives the same catalog as the same alleles
+    allele, with a message, so it gives the same spectrum as the same alleles
     on separate rows. Previously the row was discarded. This applies to
     substitutions as well as indels. Each allele of a split row is rewritten
     as it would be on a row of its own, without the bases it shares with
@@ -58,7 +61,9 @@
   substitution, a doublet substitution or a plain insertion or deletion.
   Platypus, for example, writes the deletion of one A as `REF = "CAA"`,
   `ALT = "CA"`, and in one set of Platypus calls about one indel row in six
-  is written this way. The row becomes `REF = "CA"`, `ALT = "C"`. Shared
+  is written this way. The row becomes `REF = "CA"`, `ALT = "C"`, and
+  `REF = "ATG"`, `ALT = "AT"` becomes `REF = "TG"`, `ALT = "T"` one
+  position to the right. Shared
   bases are removed at the end first and then at the start, and `POS` moves
   right by the number removed at the start. Previously `annotate_id_vcf()`
   rejected such a row as a complex indel.
@@ -98,7 +103,7 @@
   `annotate_id_vcf()`.
 
 * Variants the categorizer could not classify, which carry a sentinel class
-  string such as `"Context_too_short"`, are now excluded from a catalog with a
+  string such as `"Context_too_short"`, are now excluded from the spectrum with a
   message saying how many and which. Previously the join discarded them in
   silence.
 
@@ -122,27 +127,37 @@
 * `vcf_to_id_catalog(type = "ID83")` no longer stops with an error for a VCF
   that has a single-base indel of an undetermined base, such as `REF = "A"`,
   `ALT = "AN"`. The 83-type classifier labeled it `"INS:N:1:0"`, which is not
-  a catalog row. It now returns `"Cannot categorize indel of N"`, as the
+  a row of the spectrum. It now returns `"Cannot categorize indel of N"`, as the
   89-type and 476-type classifiers do, and the variant is excluded from the
-  catalog with a message.
+  spectrum with a message.
 
 * `utils` is declared in `Imports`. The namespace already imported `head()`
   and `write.csv()` from it.
 
 ## Backward compatibility
 
+* Every exported function that takes a VCF as a table now converts it to a
+  `data.table` first. A `data.frame`, a `data.table` and a tibble therefore
+  give the same results, every VCF table that is returned is a
+  `data.table`, and the table of the caller is not changed. Four return
+  values changed class. `add_seq_context()` returned a table of the class
+  it was given. `check_and_remove_discarded_variants()`,
+  `add_transcript_strand()` and `justify_id_vcf()` returned a table without
+  rows as it was given. The new tests in `test_vcf_table_class.R` run every
+  step on a `data.frame` and on a `data.table` and compare the results.
+
 * New exported functions `change_476_type_ids_to_closed_intervals()` and
   `change_89_type_ids_to_closed_intervals()`, the exact inverses of
   `change_476_type_ids_to_open_intervals()` and
   `change_89_type_ids_to_open_intervals()`. They rewrite the canonical
   open-ended repeat bins, such as `"Del(C):R(6,)"` and `"Del2:U1:R(5,)"`, as
-  the bounded spelling Koh et al. use and that catalogs built before 0.1.4
-  carry, so a current catalog can be lined up with stored or published
+  the bounded spelling Koh et al. use and that spectra built before 0.1.4
+  carry, so a current spectrum can be lined up with stored or published
   numbers. Applied to `catalog_row_order()$ID476` the 476 version changes 23
   of the 476 names and reproduces the row names of
   `liu_et_al_476_spectra.tsv` exactly. Relabeling is one to one, so no count
   is merged or lost. The open-interval spelling remains canonical: it is what
-  `catalog_row_order()` holds and what the catalog builders require.
+  `catalog_row_order()` holds and what the functions that build spectra require.
 
 * `gen_89_type_string()` takes `open_interval_format`, defaulting to `TRUE`,
   matching `gen_476_type_string()`. Note that neither function is exported and
@@ -155,16 +170,16 @@
 * `FILTER_PASS = TRUE` warns when it keeps no rows at all, listing the
   `FILTER` values that are present and suggesting the caller check whether the
   VCF uses that convention. Some VCFs write `"."` for every
-  variant, so the setting returned an empty catalog for them. Its
+  variant, so the setting returned an empty spectrum for them. Its
   documentation now says that it tests for the literal `"PASS"`, which is
   stricter than `read_vcf()`, whose `filter = TRUE` also accepts `"."` and
   `""`.
 
-* New tests in `test_catalog_no_silent_drop.R` assert that a catalog's total
+* New tests in `test_catalog_no_silent_drop.R` assert that the total of a spectrum
   equals the number of variants it was given, that the three classifications
   of one sample have equal totals, and that every mutation class label the annotator
-  emits is a row of the matching row order. Nothing in the suite checked a
-  catalog total before, which is why the silent drop went unnoticed.
+  emits is a row of the matching row order. The suite did not check the total of a
+  spectrum before, which is why the silent drop went unnoticed.
 
 * The compiled routine is registered with `R_forceSymbols()`, which
   `R CMD check` in R-devel now asks for. `.Call()` reaches it only through

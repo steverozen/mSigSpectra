@@ -14,8 +14,9 @@ annotate_sbs_or_dbs_vcf(
 )
 }
 \arguments{
-\item{vcf}{A VCF as a data.frame / data.table with \code{CHROM}, \code{POS},
-\code{REF}, \code{ALT} columns. For SBS, \code{REF} and \code{ALT} are single bases; for
+\item{vcf}{A VCF as a \code{data.frame}, a \code{data.table} or a tibble, with \code{CHROM},
+\code{POS}, \code{REF}, \code{ALT} columns. It is converted to a
+\code{data.table}, and the table of the caller is not changed. For SBS, \code{REF} and \code{ALT} are single bases; for
 DBS, both are two bases.}
 
 \item{ref_genome}{A BSgenome object or a character alias accepted by
@@ -32,7 +33,8 @@ window (default 10 → 21-base window).}
 \value{
 A list with:
 \itemize{
-\item \code{annotated.vcf}: the input VCF with new columns \verb{seq.<N>bases} and
+\item \code{annotated.vcf}: a \code{data.table}, the input VCF with new columns
+\verb{seq.<N>bases} and
 (when transcript ranges are available) the transcript columns of
 \code{\link[=add_transcript_strand]{add_transcript_strand()}}, including \code{trans.strand} and \code{bothstrand}.
 \strong{A variant in more than one transcript has one row per

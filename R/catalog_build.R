@@ -9,7 +9,7 @@ unpack_annotated_vcf <- function(x) {
   # tibble, unique() ignores `by` and compares whole rows, so such a variant
   # was counted once per transcript. A data.table is needed, whatever class
   # the caller passed.
-  data.table::as.data.table(x)
+  as_vcf_data_table(x)
 }
 
 # -----------------------------------------------------------------------------

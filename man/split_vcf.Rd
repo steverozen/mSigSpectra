@@ -7,8 +7,9 @@
 split_vcf(vcf, name_of_vcf = NULL)
 }
 \arguments{
-\item{vcf}{A VCF as a data.frame / data.table with at least \code{REF} and
-\code{ALT} columns.}
+\item{vcf}{A VCF as a \code{data.frame}, a \code{data.table} or a tibble, with at least
+\code{REF} and \code{ALT} columns. It is converted to a
+\code{data.table}, and the table of the caller is not changed.}
 
 \item{name_of_vcf}{Optional VCF name used in warning / error messages.}
 }

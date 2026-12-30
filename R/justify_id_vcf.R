@@ -20,7 +20,9 @@
 #' `POS`, `REF` and `ALT`.
 #'
 #' @param ID.vcf An in-memory ID (insertion/deletion) VCF as a
-#'   \code{data.frame}. This function expects that there is a "context base" to
+#'   \code{data.frame}, a \code{data.table} or a tibble. It is converted to
+#'   a \code{data.table}, and the table of the caller is not changed. This
+#'   function expects that there is a "context base" to
 #'   the left, for example REF = ACG, ALT = A (deletion of CG) or REF = A, ALT =
 #'   ACC (insertion of CC).
 #'
@@ -50,12 +52,14 @@
 #'
 #'
 #' @return A list of elements:
-#'   * \code{annotated.vcf}: The original VCF data
-#'   frame in which `POS`, `REF` and `ALT` with new columns added to the input data frame:
+#'   * \code{annotated.vcf}: A \code{data.table}, the input VCF with
+#'   `POS`, `REF` and `ALT` rewritten for the left-justified indel and with
+#'   these new columns:
 #'       + \code{seq.context}: The sequence embedding the variant.
 #'       + \code{seq.context.width}: The width of \code{seq.context} to the left of the indel
 #'       + \code{pos_shift}
-#'   * \code{discarded.variants}: \strong{Non-NULL only if} there are variants
+#'   * \code{discarded.variants}: A \code{data.table}.
+#'   \strong{Non-NULL only if} there are variants
 #'   that were excluded from the analysis. See the added extra column
 #'   \code{discarded.reason} for more details.
 #' @md
@@ -75,15 +79,16 @@ justify_id_vcf <-
     explain_indels = 1,
     context_width_multiplier = 20L
   ) {
+    ID.vcf <- as_vcf_data_table(ID.vcf)
     if (nrow(ID.vcf) == 0) {
       return(list(annotated.vcf = ID.vcf))
     }
 
-    # Create an empty table for discarded variants. It must be a data.table
-    # even when ID.vcf is a plain data frame, because the rbind(fill = TRUE)
-    # calls below add rows that have the extra column discarded.reason, and
-    # rbind() on a data frame stops when the columns differ.
-    discarded.variants <- data.table::as.data.table(ID.vcf)[0, ]
+    # Create an empty table for discarded variants. It is a data.table, as
+    # ID.vcf is, which the rbind(fill = TRUE) calls below need: they add
+    # rows that have the extra column discarded.reason, and rbind() on a
+    # plain data frame stops when the columns differ.
+    discarded.variants <- ID.vcf[0, ]
 
     # Check and remove discarded variants
     if (suppress.discarded.variants.warnings == TRUE) {

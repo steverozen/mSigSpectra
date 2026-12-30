@@ -84,7 +84,9 @@
 #' first. See the sections "Two variants at one position" and "Several ALT
 #' alleles on one row" in [vcf_to_id_catalog()].
 #'
-#' @param vcf An in-memory ID VCF as a `data.frame` / `data.table`. Expects
+#' @param vcf An in-memory ID VCF as a `data.frame`, a `data.table` or a
+#'   tibble. It is converted to a
+#'   `data.table`, and the table of the caller is not changed. Expects
 #'   a "context base" to the left of the indel, e.g. `REF = "ACG"`,
 #'   `ALT = "A"` (deletion of `CG`) or `REF = "A"`, `ALT = "ACC"` (insertion
 #'   of `CC`).
@@ -106,7 +108,8 @@
 #'   transcript-ranges table is available.
 #'
 #' @return A list with:
-#'   * `annotated.vcf`: the input VCF with new columns `seq.context`,
+#'   * `annotated.vcf`: a `data.table`, the input VCF with new columns
+#'     `seq.context`,
 #'     `seq.context.width`, `pos_shift`, `COSMIC_83`, `Koh_89`, `Koh_476`,
 #'     and (when transcript ranges are available) the transcript columns of
 #'     [add_transcript_strand()], including `trans.strand` and `bothstrand`.
@@ -114,7 +117,8 @@
 #'     so `annotated.vcf` can have more rows than `vcf` (see
 #'     [add_transcript_strand()]). To add a genic / intergenic label, call
 #'     [add_dna_region()] on it.
-#'   * `discarded.variants`: the rows that were not annotated, with the
+#'   * `discarded.variants`: a `data.table` of the rows that were not
+#'     annotated, with the
 #'     reason in the column `discarded.reason`, or `NULL` if every row was
 #'     annotated. See the sections "Chromosome names" and "Rows that are not
 #'     annotated".
@@ -128,6 +132,7 @@ annotate_id_vcf <- function(vcf,
                             explain_indels = 1,
                             context_width_multiplier = 20L,
                             add_transcript_ranges = TRUE) {
+  vcf <- as_vcf_data_table(vcf)
   justified <- justify_id_vcf(
     ID.vcf = vcf,
     ref.genome = ref_genome,
@@ -171,8 +176,10 @@ annotate_id_vcf <- function(vcf,
 #' transcript, that is, if `trans.strand` is `"+"` or `"-"`, and intergenic
 #' (`"I"`) otherwise. A variant within transcripts on both strands is genic.
 #'
-#' @param vcf A `data.frame` / `data.table` annotated by
-#'   [add_transcript_strand()], so that it has a `trans.strand` column.
+#' @param vcf A `data.frame`, a `data.table` or a tibble annotated by
+#'   [add_transcript_strand()], so that it has a `trans.strand` column. It
+#'   is converted to a `data.table`, and the table of the caller is not
+#'   changed.
 #'
 #' @return `vcf` as a `data.table` with a `dna.region` column added at the
 #'   end. If `vcf` has no `trans.strand` column, it is returned unchanged
@@ -180,7 +187,7 @@ annotate_id_vcf <- function(vcf,
 #'
 #' @export
 add_dna_region <- function(vcf) {
-  vcf <- data.table::as.data.table(vcf)
+  vcf <- as_vcf_data_table(vcf)
   if (!"trans.strand" %in% colnames(vcf)) {
     message("No trans.strand column, so dna.region was not added")
     return(vcf)

@@ -152,10 +152,12 @@ rename_column_if_present <- function(df, col) {
 #'
 #' If `trans_ranges` is `NULL` and no shipped table is available for the
 #' given `ref_genome`, returns `df` as a `data.table` unchanged (no strand
-#' columns added). If `df` has zero rows, it is returned unchanged.
+#' columns added). If `df` has zero rows, it is returned as a `data.table`
+#' without new columns.
 #'
-#' @param df A VCF as a data frame / data.table with columns `CHROM`,
-#'   `POS`, `ALT`.
+#' @param df A VCF as a `data.frame`, a `data.table` or a tibble, with columns
+#'   `CHROM`, `POS`, `ALT`. It is converted to a
+#'   `data.table`, and the table of the caller is not changed.
 #' @param ref_genome A BSgenome object or a character identifier accepted by
 #'   [normalize_genome_arg()].
 #' @param trans_ranges Optional `data.table` of transcript ranges with
@@ -171,12 +173,13 @@ rename_column_if_present <- function(df, col) {
 #' @export
 add_transcript_strand <- function(df, ref_genome, trans_ranges = NULL,
                                   name_of_vcf = NULL) {
+  df <- as_vcf_data_table(df)
   if (nrow(df) == 0L) return(df)
 
-  df$CHROM <- as.character(df$CHROM)
+  data.table::set(df, j = "CHROM", value = as.character(df$CHROM))
 
   trans_ranges <- infer_trans_ranges(ref_genome, trans_ranges)
-  if (is.null(trans_ranges)) return(data.table::as.data.table(df))
+  if (is.null(trans_ranges)) return(df)
 
   for (col in c("strand", "start", "end")) {
     df <- rename_column_if_present(df, col)

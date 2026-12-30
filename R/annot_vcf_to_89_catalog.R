@@ -19,7 +19,8 @@
 #'     \code{catalog_row_order()$ID89}).
 #' }
 #'
-#' @param annot_vcf A data frame with at least columns
+#' @param annot_vcf A \code{data.frame}, a \code{data.table} or a tibble
+#'   (the table of the caller is not changed) with at least columns
 #'   \code{CHROM}, \code{POS}, \code{ALT}, and \code{Koh_89}.
 #'   \code{REF} is used to tell variants apart when it is present.
 #'   If \code{FILTER_PASS} is \code{TRUE}, a \code{FILTER} column
@@ -84,6 +85,7 @@ annot_vcf_to_89_catalog <- function(
     with_uncat_attrs(m)
   }
 
+  annot_vcf <- as_vcf_data_table(annot_vcf)
   if (nrow(annot_vcf) == 0) {
     return(zero_catalog())
   }

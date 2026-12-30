@@ -7,8 +7,9 @@
 add_seq_context(df, ref_genome, seq_context_width = 10, name_of_vcf = NULL)
 }
 \arguments{
-\item{df}{A VCF as a data frame / data.table with columns \code{CHROM} and
-\code{POS}.}
+\item{df}{A VCF as a \code{data.frame}, a \code{data.table} or a tibble, with columns
+\code{CHROM} and \code{POS}. It is converted to a
+\code{data.table}, and the table of the caller is not changed.}
 
 \item{ref_genome}{A BSgenome object or a character identifier accepted by
 \code{\link[=normalize_genome_arg]{normalize_genome_arg()}}.}
@@ -19,7 +20,8 @@ producing a 21-base window).}
 \item{name_of_vcf}{Optional VCF name used in warning/error messages.}
 }
 \value{
-\code{df} with an added character column \verb{seq.<N>bases}.
+\code{df} as a \code{data.table} with an added character column
+\verb{seq.<N>bases}.
 }
 \description{
 Extracts \code{seq_context_width} bases upstream and downstream of each variant

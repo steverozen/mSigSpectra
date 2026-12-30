@@ -7,8 +7,9 @@
 #' DBS; DBS-specific validation (e.g. no `N` in the tetranucleotide
 #' context) happens downstream in [vcf_to_dbs_catalog()].
 #'
-#' @param vcf A VCF as a data.frame / data.table with `CHROM`, `POS`,
-#'   `REF`, `ALT` columns. For SBS, `REF` and `ALT` are single bases; for
+#' @param vcf A VCF as a `data.frame`, a `data.table` or a tibble, with `CHROM`,
+#'   `POS`, `REF`, `ALT` columns. It is converted to a
+#'   `data.table`, and the table of the caller is not changed. For SBS, `REF` and `ALT` are single bases; for
 #'   DBS, both are two bases.
 #' @param ref_genome A BSgenome object or a character alias accepted by
 #'   [normalize_genome_arg()].
@@ -19,7 +20,8 @@
 #' @param name_of_vcf Optional VCF name used in warnings.
 #'
 #' @return A list with:
-#'   * `annotated.vcf`: the input VCF with new columns `seq.<N>bases` and
+#'   * `annotated.vcf`: a `data.table`, the input VCF with new columns
+#'     `seq.<N>bases` and
 #'     (when transcript ranges are available) the transcript columns of
 #'     [add_transcript_strand()], including `trans.strand` and `bothstrand`.
 #'     **A variant in more than one transcript has one row per
@@ -34,7 +36,7 @@ annotate_sbs_or_dbs_vcf <- function(vcf,
                                     trans_ranges = NULL,
                                     seq_context_width = 10L,
                                     name_of_vcf = NULL) {
-  vcf <- data.table::as.data.table(vcf)
+  vcf <- as_vcf_data_table(vcf)
   if (nrow(vcf) == 0L) {
     return(list(annotated.vcf = vcf, discarded.variants = NULL))
   }

@@ -7,8 +7,10 @@
 add_dna_region(vcf)
 }
 \arguments{
-\item{vcf}{A \code{data.frame} / \code{data.table} annotated by
-\code{\link[=add_transcript_strand]{add_transcript_strand()}}, so that it has a \code{trans.strand} column.}
+\item{vcf}{A \code{data.frame}, a \code{data.table} or a tibble annotated by
+\code{\link[=add_transcript_strand]{add_transcript_strand()}}, so that it has a \code{trans.strand} column. It
+is converted to a \code{data.table}, and the table of the caller is not
+changed.}
 }
 \value{
 \code{vcf} as a \code{data.table} with a \code{dna.region} column added at the

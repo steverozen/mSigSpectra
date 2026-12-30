@@ -78,6 +78,10 @@ See [`vignettes/mSigSpectra.Rmd`](vignettes/mSigSpectra.Rmd) for a full
 walk-through that reads a real VCF, generates SBS / DBS / ID catalogs,
 writes them to disk, and plots each one with mSigPlot.
 
+A VCF can be passed to these functions as a `data.frame`, a `data.table` or
+a tibble. Each function converts it to a `data.table`, leaves the table of
+the caller unchanged, and returns its VCF tables as `data.table`s.
+
 ## Migrating from ICAMS
 
 | ICAMS                              | mSigSpectra                                          |

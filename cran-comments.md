@@ -3,16 +3,42 @@
 This is an update of mSigSpectra from 0.1.3, the version on CRAN, to 0.1.4.
 It is mainly a bug-fix release.
 
-* The indel catalog builders `annot_vcf_to_476_catalog()`,
-  `annot_vcf_to_89_catalog()` and `annot_vcf_to_83_catalog()` discarded,
+* The functions that build indel spectra, `annot_vcf_to_476_catalog()`,
+  `annot_vcf_to_89_catalog()` and `annot_vcf_to_83_catalog()`, discarded,
   without a warning, variants whose class label was not one of the canonical
   row labels. They now stop with an error that names the labels.
-* The catalogs now count every variant when two variants are at one
+* The indel spectra now count every indel when two indels are at one
   position. Previously only one of two different indels at one position was
-  counted, and a row that listed several `ALT` alleles separated by commas
-  was discarded. Such a row is now split into one row per allele.
-* A `browser()` call that was left in `gen_89_type_string()` is removed. That
-  branch now raises an error.
+  counted. `vcf_to_sbs_catalog()` already counted two substitutions at one
+  position correctly.
+* A row that lists several `ALT` alleles separated by commas, of indels or
+  of substitutions, was discarded. It is now split into one row per allele.
+  `check_and_remove_discarded_variants()` no longer discards two rows that
+  differ only in `ALT`.
+* A row that is written with bases that `REF` and `ALT` share, such as
+  `REF = "ATG"`, `ALT = "AT"` for the deletion of one G, is now rewritten
+  in its shortest form, here `TG` to `T`, and counted as a plain deletion.
+  Previously `annotate_id_vcf()` rejected such a row as a complex indel. In
+  one set of Platypus calls, 15.6% of the indel rows are written this way.
+* `annotate_id_vcf()` no longer stops with an error in three situations: a
+  variant on the mitochondrial chromosome or on an unplaced contig, an indel
+  whose sequence context runs past the end of its chromosome, and a plain
+  data frame as input when a row has to be discarded. In the first two the
+  variant is returned in `discarded.variants` with a reason.
+* `vcf_to_sbs_catalog()` and `vcf_to_dbs_catalog()` counted a substitution
+  once per transcript when they were given a plain data frame and not a
+  `data.table`. They now count it once.
+* Every exported function that takes a VCF as a table now converts it to a
+  `data.table` first, so a `data.frame`, a `data.table` and a tibble give
+  the same results.
+* `vcf_to_id_catalog(type = "ID83")` no longer stops with an error for an
+  indel of the undetermined base `N`.
+* A `browser()` call that was left in the internal function
+  `gen_89_type_string()` is removed. It was in a branch that the exported
+  functions do not reach. That branch now raises an error.
+* The help pages and the README now describe which chromosome names are
+  removed, how two variants at one position and rows with several `ALT`
+  alleles are counted, and the reasons for which a variant is discarded.
 * The compiled routine is registered with `R_forceSymbols(dll, TRUE)`, which
   `R CMD check` in R-devel now asks for.
 * New exported functions `build_one_file_rosetta()`, `add_dna_region()`,

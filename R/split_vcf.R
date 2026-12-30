@@ -34,8 +34,9 @@
 #' via `SplitOneVCF` for Strelka-style VCFs). Users who want that behavior
 #' should apply it as a post-processing step with their own VAF column.
 #'
-#' @param vcf A VCF as a data.frame / data.table with at least `REF` and
-#'   `ALT` columns.
+#' @param vcf A VCF as a `data.frame`, a `data.table` or a tibble, with at least
+#'   `REF` and `ALT` columns. It is converted to a
+#'   `data.table`, and the table of the caller is not changed.
 #' @param name_of_vcf Optional VCF name used in warning / error messages.
 #'
 #' @return A list with elements
@@ -49,7 +50,7 @@
 #'
 #' @export
 split_vcf <- function(vcf, name_of_vcf = NULL) {
-  vcf <- data.table::as.data.table(vcf)
+  vcf <- as_vcf_data_table(vcf)
   empty <- vcf[0, ]
 
   if (nrow(vcf) == 0L) {

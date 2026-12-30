@@ -272,6 +272,12 @@ such as `REF = "A"`, `ALT = "AN"` or `ALT = "ANN"`, is not annotated.
 "Inserted or deleted sequence has a base other than A, C, G or T",
 because its repeat count and its microhomology cannot be determined.
 
+A single-base indel next to an `N` in the reference genome is different.
+It is counted in the ID83 spectrum and left out of the ID89 and ID476
+spectra, which use the neighboring bases, so the three totals of one tumor
+can differ by such indels. See the section "When the three schemes count
+different indels" in `?vcf_to_id_catalog`.
+
 ### 6. FILTER conventions vary by caller
 
 The default `read_vcf(filter = TRUE)` keeps rows where `FILTER` is in

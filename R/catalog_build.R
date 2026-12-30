@@ -267,6 +267,26 @@ empty_dbs_catalog <- function(type, ref_genome, region, sample_name) {
 #' complex indels, tally the rows of `discarded.variants` whose
 #' `discarded.reason` starts with `Complex indel`.
 #'
+#' @section When the three schemes count different indels:
+#' The ID83, ID89 and ID476 spectra of one tumor normally have the same
+#' total. One kind of indel is an exception. The ID89 and ID476 classifiers
+#' of a single-base indel use the reference base before the repeat run that
+#' the indel is in and the reference base after that run, as in the ID476
+#' class `A[Del(T):R3]G`. When one of those two bases is not A, C, G or T,
+#' as next to a gap in the genome assembly, [annotate_id_vcf()] writes a
+#' label that starts with `Cannot categorize indel preceded by` or
+#' `Cannot categorize indel followed by` in `Koh_89` and `Koh_476`, and the
+#' indel is left out of the ID89 and ID476 spectra, with a message. The
+#' ID83 class does not use those bases, so the indel is counted in the ID83
+#' spectrum. The ID83 total is then higher than the other two.
+#'
+#' This is rare. In one set of 1,063 whole genomes aligned to GRCh38 it
+#' affected 11 of 32 million indels, one in each of 11 genomes. The PCAWG
+#' consensus indel calls have no such indel.
+#'
+#' An indel labeled `Context_too_short` is left out of all three spectra,
+#' so it does not make the totals differ.
+#'
 #' @references Nik-Zainal S, et al. (2016). Landscape of somatic mutations
 #'   in 560 breast cancer whole-genome sequences. *Nature* 534, 47-54.
 #'   \doi{10.1038/nature17676}.

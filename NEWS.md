@@ -227,6 +227,10 @@
   * `vcf_to_id_catalog()` and the README now say that complex indels are
     not counted, so the `Complex` rows of ID89 and ID476 spectra are
     always 0.
+  * `vcf_to_id_catalog()` and the README now say that a single-base indel
+    next to an `N` in the reference genome is counted in the ID83 spectrum
+    and left out of the ID89 and ID476 spectra, so the three totals of one
+    tumor can differ by such indels.
 
 # mSigSpectra 0.1.3
 

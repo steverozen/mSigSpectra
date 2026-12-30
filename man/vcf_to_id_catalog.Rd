@@ -159,6 +159,28 @@ complex indels, tally the rows of \code{discarded.variants} whose
 \code{discarded.reason} starts with \verb{Complex indel}.
 }
 
+\section{When the three schemes count different indels}{
+
+The ID83, ID89 and ID476 spectra of one tumor normally have the same
+total. One kind of indel is an exception. The ID89 and ID476 classifiers
+of a single-base indel use the reference base before the repeat run that
+the indel is in and the reference base after that run, as in the ID476
+class \verb{A[Del(T):R3]G}. When one of those two bases is not A, C, G or T,
+as next to a gap in the genome assembly, \code{\link[=annotate_id_vcf]{annotate_id_vcf()}} writes a
+label that starts with \verb{Cannot categorize indel preceded by} or
+\verb{Cannot categorize indel followed by} in \code{Koh_89} and \code{Koh_476}, and the
+indel is left out of the ID89 and ID476 spectra, with a message. The
+ID83 class does not use those bases, so the indel is counted in the ID83
+spectrum. The ID83 total is then higher than the other two.
+
+This is rare. In one set of 1,063 whole genomes aligned to GRCh38 it
+affected 11 of 32 million indels, one in each of 11 genomes. The PCAWG
+consensus indel calls have no such indel.
+
+An indel labeled \code{Context_too_short} is left out of all three spectra,
+so it does not make the totals differ.
+}
+
 \references{
 Nik-Zainal S, et al. (2016). Landscape of somatic mutations
 in 560 breast cancer whole-genome sequences. \emph{Nature} 534, 47-54.

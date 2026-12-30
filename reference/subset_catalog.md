@@ -1,8 +1,8 @@
-# Subset a catalog while preserving attributes
+# Subset a spectrum while preserving attributes
 
 Base `[` on a matrix drops attributes other than `dim` / `dimnames`. Use
-`subset_catalog()` when you want to keep the catalog's type / ref_genome
-/ region / abundance metadata through a subset operation.
+`subset_catalog()` when you want to keep the spectrum's type /
+ref_genome / region / abundance metadata through a subset operation.
 
 ## Usage
 
@@ -14,7 +14,7 @@ subset_catalog(x, rows = NULL, cols = NULL)
 
 - x:
 
-  A catalog.
+  A spectrum.
 
 - rows, cols:
 
@@ -24,7 +24,7 @@ subset_catalog(x, rows = NULL, cols = NULL)
 
 ## Value
 
-A catalog (numeric matrix) containing the selected rows and columns,
+A spectrum (numeric matrix) containing the selected rows and columns,
 with the `type`, `counts_or_density`, `ref_genome`, and `region`
 attributes of `x` preserved. The `abundance` attribute is preserved only
 when all rows are kept, because it is not meaningful for a subset of

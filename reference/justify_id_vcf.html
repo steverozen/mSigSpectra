@@ -52,7 +52,10 @@ genome</p>
 <span>  name.of.VCF <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  suppress.discarded.variants.warnings <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  explain_indels <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>  context_width_multiplier <span class="op">=</span> <span class="fl">20L</span></span>
+<span>  context_width_multiplier <span class="op">=</span> <span class="fl">20L</span>,</span>
+<span>  trans_ranges <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  not_in_genome <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"stop"</span>, <span class="st">"drop"</span><span class="op">)</span>,</span>
+<span>  not_in_transcripts <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"drop"</span>, <span class="st">"stop"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -62,7 +65,9 @@ genome</p>
 
 <dl><dt id="arg-id-vcf">ID.vcf<a class="anchor" aria-label="anchor" href="#arg-id-vcf"></a></dt>
 <dd><p>An in-memory ID (insertion/deletion) VCF as a
-<code>data.frame</code>. This function expects that there is a "context base" to
+<code>data.frame</code>, a <code>data.table</code> or a tibble. It is converted to
+a <code>data.table</code>, and the table of the caller is not changed. This
+function expects that there is a "context base" to
 the left, for example REF = ACG, ALT = A (deletion of CG) or REF = A, ALT =
 ACC (insertion of CC).</p></dd>
 
@@ -90,15 +95,38 @@ justified (via messages), if 2, generate messages for all indels.</p></dd>
 <dd><p>Used to guess how much sequence on each side
 of an indel is needed to categorize it.</p></dd>
 
+
+<dt id="arg-trans-ranges">trans_ranges<a class="anchor" aria-label="anchor" href="#arg-trans-ranges"></a></dt>
+<dd><p>Optional transcript-ranges <code>data.table</code>. If <code>NULL</code>,
+the table of the package is used when there is one for <code>ref.genome</code>.
+This function uses only the chromosomes of the table, for the test
+that <code>not_in_transcripts</code> controls.</p></dd>
+
+
+<dt id="arg-not-in-genome">not_in_genome<a class="anchor" aria-label="anchor" href="#arg-not-in-genome"></a></dt>
+<dd><p>What to do with rows whose chromosome is not a
+sequence of <code>ref.genome</code>. <code>"stop"</code> stops with an error. <code>"drop"</code>
+removes the rows and returns them in <code>discarded.variants</code>. See the
+section "Chromosome names" in <code><a href="annotate_id_vcf.html">annotate_id_vcf()</a></code>.</p></dd>
+
+
+<dt id="arg-not-in-transcripts">not_in_transcripts<a class="anchor" aria-label="anchor" href="#arg-not-in-transcripts"></a></dt>
+<dd><p>What to do with rows whose chromosome is a
+sequence of <code>ref.genome</code> but is not in the transcript table. <code>"drop"</code>
+removes the rows and returns them in <code>discarded.variants</code>. <code>"stop"</code>
+stops with an error.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list of elements:</p><ul><li><p><code>annotated.vcf</code>: The original VCF data
-frame in which <code>POS</code>, <code>REF</code> and <code>ALT</code> with new columns added to the input data frame:</p><ul><li><p><code>seq.context</code>: The sequence embedding the variant.</p></li>
+    <p>A list of elements:</p><ul><li><p><code>annotated.vcf</code>: A <code>data.table</code>, the input VCF with
+<code>POS</code>, <code>REF</code> and <code>ALT</code> rewritten for the left-justified indel and with
+these new columns:</p><ul><li><p><code>seq.context</code>: The sequence embedding the variant.</p></li>
 <li><p><code>seq.context.width</code>: The width of <code>seq.context</code> to the left of the indel</p></li>
 <li><p><code>pos_shift</code></p></li>
 </ul></li>
-<li><p><code>discarded.variants</code>: <strong>Non-NULL only if</strong> there are variants
+<li><p><code>discarded.variants</code>: A <code>data.table</code>.
+<strong>Non-NULL only if</strong> there are variants
 that were excluded from the analysis. See the added extra column
 <code>discarded.reason</code> for more details.</p></li>
 </ul></div>
@@ -119,6 +147,10 @@ leftmost position that gives the same sequence and rewrites <code>POS</code>,
 original position is <code>POS + pos_shift</code>. All later steps, including
 transcript-strand annotation and classification, use the left-justified
 <code>POS</code>, <code>REF</code> and <code>ALT</code>.</p>
+<p>Before that, the chromosome of each row is tested against <code>ref.genome</code>
+and the transcript table, and chromosome names are matched to the
+sequences of the genome, as the section "Chromosome names" of
+<code><a href="annotate_id_vcf.html">annotate_id_vcf()</a></code> describes.</p>
     </div>
 
     <div class="section level2">

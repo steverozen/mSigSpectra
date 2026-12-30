@@ -1,6 +1,6 @@
-# Report the attributes of an mSigSpectra catalog
+# Report the attributes of a matrix of spectra or signatures
 
-Report the attributes of an mSigSpectra catalog
+Report the attributes of a matrix of spectra or signatures
 
 ## Usage
 
@@ -12,7 +12,7 @@ catalog_attrs(x)
 
 - x:
 
-  A catalog.
+  A spectrum.
 
 ## Value
 

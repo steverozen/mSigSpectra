@@ -3,11 +3,11 @@
 row, separated by commas in ALT (REF = &quot;G&quot;, ALT = &quot;A,C&quot;), or on one
 row per allele. Both describe the same calls. This function turns the
 first form into the second, so that the rest of the package sees one
-allele per row and both forms give the same catalogs."><meta property="og:description" content="A VCF can write two or more alternative alleles at one position on one
+allele per row and both forms give the same spectra."><meta property="og:description" content="A VCF can write two or more alternative alleles at one position on one
 row, separated by commas in ALT (REF = &quot;G&quot;, ALT = &quot;A,C&quot;), or on one
 row per allele. Both describe the same calls. This function turns the
 first form into the second, so that the rest of the package sees one
-allele per row and both forms give the same catalogs."></head><body>
+allele per row and both forms give the same spectra."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -47,7 +47,7 @@ allele per row and both forms give the same catalogs."></head><body>
 row, separated by commas in <code>ALT</code> (<code>REF = "G"</code>, <code>ALT = "A,C"</code>), or on one
 row per allele. Both describe the same calls. This function turns the
 first form into the second, so that the rest of the package sees one
-allele per row and both forms give the same catalogs.</p>
+allele per row and both forms give the same spectra.</p>
     </div>
 
     <div class="section level2">
@@ -60,7 +60,8 @@ allele per row and both forms give the same catalogs.</p>
 
 
 <dl><dt id="arg-vcf">vcf<a class="anchor" aria-label="anchor" href="#arg-vcf"></a></dt>
-<dd><p>A VCF as a data.frame / data.table with an <code>ALT</code> column.</p></dd>
+<dd><p>A VCF as a data.frame / data.table with <code>REF</code> and <code>ALT</code>
+columns, and a <code>POS</code> column if an allele has to be moved.</p></dd>
 
 
 <dt id="arg-name-of-vcf">name_of_vcf<a class="anchor" aria-label="anchor" href="#arg-name-of-vcf"></a></dt>
@@ -70,7 +71,9 @@ allele per row and both forms give the same catalogs.</p>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list with element <code>df</code>, a <code>data.table</code> with one ALT allele per
-row, and, only when an allele was removed, element
+row, each allele of a split row written without the bases it shares
+with <code>REF</code>, each padded row rewritten as described above, and, only
+when an allele was removed, element
 <code>discarded.variants</code>, a <code>data.table</code> of the removed rows with an added
 character column <code>discarded.reason</code>.</p>
     </div>
@@ -80,6 +83,30 @@ character column <code>discarded.reason</code>.</p>
 which the alleles were listed. The other columns are copied to each new
 row unchanged, so a per-allele field in <code>INFO</code> or in a sample column
 still lists all the alleles.</p>
+<p>A row with several alleles has one <code>REF</code> for all of them, long enough for
+its longest deletion. A shorter deletion, an insertion or a substitution
+on the same row therefore ends with bases that it shares with <code>REF</code>. For
+example, in <code>REF = "GCCCTCTC"</code>, <code>ALT = "GCTCTC,G"</code> the second allele
+deletes 7 bases and the first deletes only 2 (<code>GCC</code> to <code>G</code>). Each allele
+of a split row is therefore rewritten as it would be on a row of its own:
+the bases that <code>REF</code> and <code>ALT</code> share at the end are removed, then the
+bases that they share at the start, with <code>POS</code> moved right by the number
+of bases removed at the start. At least one base is kept in <code>REF</code> and in
+<code>ALT</code>, so an indel keeps the base before it. The row above becomes
+<code>GCC</code> to <code>G</code> and <code>GCCCTCTC</code> to <code>G</code>, both at the original <code>POS</code>. Without
+this, <code><a href="annotate_id_vcf.html">annotate_id_vcf()</a></code> would reject the first allele, and
+<code><a href="split_vcf.html">split_vcf()</a></code> would classify <code>REF = "GA"</code>, <code>ALT = "TA"</code> from the row
+<code>REF = "GA"</code>, <code>ALT = "G,TA"</code> as a doublet substitution although it is the
+single base substitution G to T.</p>
+<p>A row that lists one allele can also be written with bases that <code>REF</code> and
+<code>ALT</code> share. Platypus, for example, writes the deletion of one A as
+<code>REF = "CAA"</code>, <code>ALT = "CA"</code>. Such a row is rewritten in the same way when
+that makes it a single base substitution, a doublet substitution, or an
+insertion or deletion whose shorter allele is the one base before it
+(<code>CAA</code> to <code>CA</code> becomes <code>CA</code> to <code>C</code>, and <code>CA</code> to <code>CT</code> becomes <code>A</code> to <code>T</code>
+one position to the right), with a message. A row that does not become
+one of these, such as the deletion with an insertion <code>ATC</code> to <code>ATTTT</code>, is
+left as it was written.</p>
 <p>An allele of a multi-allele row that is not a nucleotide sequence, such as
 <code>*</code> (a deletion that spans the position) or a symbolic allele such as
 <code>&lt;DEL&gt;</code>, is not a mutation that the package can classify. It is removed

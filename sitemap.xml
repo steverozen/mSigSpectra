@@ -16,6 +16,7 @@
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/annotate_id_vcf.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/annotate_sbs_or_dbs_vcf.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/as_catalog.html</loc></url>
+<url><loc>https://steverozen.github.io/mSigSpectra/reference/as_vcf_data_table.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/build_one_file_rosetta.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/catalog_attrs.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/catalog_row_order.html</loc></url>
@@ -70,9 +71,11 @@
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/subset_catalog.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/trans.ranges.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/transform_catalog.html</loc></url>
+<url><loc>https://steverozen.github.io/mSigSpectra/reference/trim_shared_allele_bases.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/vcf_to_dbs_catalog.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/vcf_to_id_catalog.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/vcf_to_sbs_catalog.html</loc></url>
 <url><loc>https://steverozen.github.io/mSigSpectra/reference/write_catalog.html</loc></url>
+<url><loc>https://steverozen.github.io/mSigSpectra/reference/write_trimmed_alleles.html</loc></url>
 </urlset>
 

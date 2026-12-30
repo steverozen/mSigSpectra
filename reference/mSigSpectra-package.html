@@ -50,10 +50,10 @@ counts and density representations.</p>
 
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Catalogs are plain numeric matrices (rows = mutation categories,
+    <p>Spectra are plain numeric matrices (rows = mutation categories,
 columns = samples) carrying attributes <code>type</code>, <code>ref_genome</code>, <code>region</code>,
 <code>counts_or_density</code>, and optionally <code>abundance</code>. mSigSpectra deliberately
-does not use S3 classes or method dispatch on catalogs; behavior is selected
+does not use S3 classes or method dispatch on spectra; behavior is selected
 by explicit <code>attr(x, "type")</code> checks inside regular functions.</p>
 <p>Plotting is intentionally out of scope and is handled by the separate
 mSigPlot package.</p>

@@ -54,8 +54,9 @@ named <code>seq.&lt;N&gt;bases</code> where <code>N = 2 * seq_context_width + 1<
 
 
 <dl><dt id="arg-df">df<a class="anchor" aria-label="anchor" href="#arg-df"></a></dt>
-<dd><p>A VCF as a data frame / data.table with columns <code>CHROM</code> and
-<code>POS</code>.</p></dd>
+<dd><p>A VCF as a <code>data.frame</code>, a <code>data.table</code> or a tibble, with columns
+<code>CHROM</code> and <code>POS</code>. It is converted to a
+<code>data.table</code>, and the table of the caller is not changed.</p></dd>
 
 
 <dt id="arg-ref-genome">ref_genome<a class="anchor" aria-label="anchor" href="#arg-ref-genome"></a></dt>
@@ -64,8 +65,8 @@ named <code>seq.&lt;N&gt;bases</code> where <code>N = 2 * seq_context_width + 1<
 
 
 <dt id="arg-seq-context-width">seq_context_width<a class="anchor" aria-label="anchor" href="#arg-seq-context-width"></a></dt>
-<dd><p>Number of flanking bases on each side (default 10,
-producing a 21-base window).</p></dd>
+<dd><p>Number of flanking bases on each side. A width
+of 10 gives a window of 21 bases.</p></dd>
 
 
 <dt id="arg-name-of-vcf">name_of_vcf<a class="anchor" aria-label="anchor" href="#arg-name-of-vcf"></a></dt>
@@ -74,8 +75,24 @@ producing a 21-base window).</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p><code>df</code> with an added character column <code>seq.&lt;N&gt;bases</code>.</p>
+    <p><code>df</code> as a <code>data.table</code> with an added character column
+<code>seq.&lt;N&gt;bases</code>.</p>
     </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>The chromosome names of <code>df</code> are matched to the sequences of the genome
+as the table in the section "Chromosome names" of <code><a href="annotate_id_vcf.html">annotate_id_vcf()</a></code>
+shows, so <code>1</code> and <code>chr1</code> are both accepted.</p>
+<p>This function does not remove rows, unlike <code><a href="annotate_sbs_or_dbs_vcf.html">annotate_sbs_or_dbs_vcf()</a></code>,
+which calls it after removing the rows that cannot be annotated:</p><ul><li><p>A chromosome that the genome does not have stops the function with an
+error.</p></li>
+<li><p>A position within <code>seq_context_width</code> bases of the first or last base
+of its chromosome stops the function with an error from
+<code><a href="https://rdrr.io/pkg/Biostrings/man/getSeq.html" class="external-link">BSgenome::getSeq()</a></code>, because the window does not fit.</p></li>
+<li><p>A row on a sequence of the genome that is not an autosome, X or Y,
+such as the mitochondrial chromosome, is given its context like the
+others.</p></li>
+</ul></div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>

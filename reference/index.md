@@ -11,11 +11,11 @@
 - [`all.abundance`](https://steverozen.github.io/mSigSpectra/reference/all.abundance.md)
   : K-mer abundances for density calculations
 - [`annot_vcf_to_476_catalog()`](https://steverozen.github.io/mSigSpectra/reference/annot_vcf_to_476_catalog.md)
-  : Convert an annotated indel VCF to a Koh 476-category catalog
+  : Convert an annotated indel VCF to a Koh 476-category spectrum
 - [`annot_vcf_to_83_catalog()`](https://steverozen.github.io/mSigSpectra/reference/annot_vcf_to_83_catalog.md)
-  : Convert an annotated indel VCF to a COSMIC 83-category catalog
+  : Convert an annotated indel VCF to a COSMIC 83-category spectrum
 - [`annot_vcf_to_89_catalog()`](https://steverozen.github.io/mSigSpectra/reference/annot_vcf_to_89_catalog.md)
-  : Convert an annotated indel VCF to a Koh 89-category catalog
+  : Convert an annotated indel VCF to a Koh 89-category spectrum
 - [`annotate_id_vcf()`](https://steverozen.github.io/mSigSpectra/reference/annotate_id_vcf.md)
   : Annotate an in-memory ID (indel) VCF with sequence context,
   transcript strand, and COSMIC / Koh indel categories
@@ -27,13 +27,13 @@
 - [`build_one_file_rosetta()`](https://steverozen.github.io/mSigSpectra/reference/build_one_file_rosetta.md)
   : Build a one-file indel "Rosetta stone" Excel table
 - [`catalog_attrs()`](https://steverozen.github.io/mSigSpectra/reference/catalog_attrs.md)
-  : Report the attributes of an mSigSpectra catalog
+  : Report the attributes of a matrix of spectra or signatures
 - [`catalog_row_order()`](https://steverozen.github.io/mSigSpectra/reference/catalog_row_order.md)
-  : Return catalog row orders for all supported catalog types
+  : Return spectrum row orders for all supported spectrum types
 - [`categorize_1_justified_indel()`](https://steverozen.github.io/mSigSpectra/reference/categorize_1_justified_indel.md)
   : Given a indel and its sequence context, categorize it
 - [`cbind_catalogs()`](https://steverozen.github.io/mSigSpectra/reference/cbind_catalogs.md)
-  : Combine catalogs across samples (column-bind)
+  : Combine spectra across samples (column-bind)
 - [`change_476_type_ids_to_closed_intervals()`](https://steverozen.github.io/mSigSpectra/reference/change_476_type_ids_to_closed_intervals.md)
   : Rewrite 476-category class strings in the closed-interval convention
 - [`change_476_type_ids_to_open_intervals()`](https://steverozen.github.io/mSigSpectra/reference/change_476_type_ids_to_open_intervals.md)
@@ -48,11 +48,11 @@
   : Check a VCF for common variant-level problems and remove the
   offenders
 - [`collapse_catalog()`](https://steverozen.github.io/mSigSpectra/reference/collapse_catalog.md)
-  : Collapse a higher-resolution catalog to a lower-resolution one
+  : Collapse a higher-resolution spectrum to a lower-resolution one
 - [`infer_trans_ranges()`](https://steverozen.github.io/mSigSpectra/reference/infer_trans_ranges.md)
   : Infer transcript ranges for a reference genome
 - [`is_catalog()`](https://steverozen.github.io/mSigSpectra/reference/is_catalog.md)
-  : Check whether an object looks like an mSigSpectra catalog
+  : Check whether an object looks like a matrix of spectra or signatures
 - [`justify_id_vcf()`](https://steverozen.github.io/mSigSpectra/reference/justify_id_vcf.md)
   : Add sequence context and transcript information to an in-memory ID
   (insertion/deletion) VCF, and confirm that they match the given
@@ -73,13 +73,13 @@
 - [`split_vcf()`](https://steverozen.github.io/mSigSpectra/reference/split_vcf.md)
   : Split a mixed-mutation VCF into SBS / DBS / ID sub-tables
 - [`subset_catalog()`](https://steverozen.github.io/mSigSpectra/reference/subset_catalog.md)
-  : Subset a catalog while preserving attributes
+  : Subset a spectrum while preserving attributes
 - [`trans.ranges.GRCh37`](https://steverozen.github.io/mSigSpectra/reference/trans.ranges.md)
   [`trans.ranges.GRCh38`](https://steverozen.github.io/mSigSpectra/reference/trans.ranges.md)
   [`trans.ranges.GRCm38`](https://steverozen.github.io/mSigSpectra/reference/trans.ranges.md)
   : Transcript ranges for transcriptional strand annotation
 - [`transform_catalog()`](https://steverozen.github.io/mSigSpectra/reference/transform_catalog.md)
-  : Transform a catalog between counts and density
+  : Transform a spectrum between counts and density
 - [`vcf_to_dbs_catalog()`](https://steverozen.github.io/mSigSpectra/reference/vcf_to_dbs_catalog.md)
   : Build a DBS mutational-spectrum catalog from an annotated DBS VCF
 - [`vcf_to_id_catalog()`](https://steverozen.github.io/mSigSpectra/reference/vcf_to_id_catalog.md)

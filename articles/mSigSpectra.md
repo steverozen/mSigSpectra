@@ -1,10 +1,11 @@
 # Reading VCFs and Building Mutational-Spectrum Catalogs
 
-This vignette walks through the four-step **mSigSpectra** pipeline —
-`read_vcf` → `split_vcf` → `annotate_sbs_or_dbs_vcf` / `annotate_id_vcf`
-→ `vcf_to_sbs_catalog` / `vcf_to_dbs_catalog` / `vcf_to_id_catalog` —
-using a real Strelka VCF that ships with the package. It then plots each
-catalog with [`mSigPlot`](https://github.com/steverozen/mSigPlot).
+This vignette walks through the four-step **mSigSpectra** pipeline
+(`read_vcf` → `split_vcf` → `annotate_sbs_or_dbs_vcf` /
+`annotate_id_vcf` → `vcf_to_sbs_catalog` / `vcf_to_dbs_catalog` /
+`vcf_to_id_catalog`), using a real Strelka VCF that ships with the
+package. It then plots each spectrum with
+[`mSigPlot`](https://github.com/steverozen/mSigPlot).
 
 If you do not have the BSgenome package or `mSigPlot` installed, the
 chunks below will be skipped at render time. To install:
@@ -76,13 +77,17 @@ head(sbs_vcf[, c("CHROM", "POS", "REF", "ALT", "FILTER")])
 [`split_vcf()`](https://steverozen.github.io/mSigSpectra/reference/split_vcf.md)
 partitions rows by `REF`/`ALT` length alone. For a “pure SBS” VCF you
 would expect everything in `$SBS`, but Strelka’s SBS caller can emit
-adjacent SBS pairs that the indel caller does not see; mSigSpectra
-**does not** merge them into DBSs (see “Gotchas” in the README) — they
-stay as SBSs.
+adjacent SBS pairs that the indel caller does not see. mSigSpectra
+**does not** merge them into DBSs (see “Gotchas” in the README), so they
+stay as SBSs. When a VCF has SBSs at adjacent positions and no DBS row,
+as this one does,
+[`split_vcf()`](https://steverozen.github.io/mSigSpectra/reference/split_vcf.md)
+gives a message with the number of such pairs.
 
 ``` r
 
 sbs_split <- split_vcf(sbs_vcf, name_of_vcf = "Strelka.SBS.GRCh37.s1")
+#> In VCF "Strelka.SBS.GRCh37.s1" 18 pair(s) of single base substitutions are at adjacent positions and there are no doublet substitution rows. If the variant caller writes a doublet as two single base substitutions, each is counted as two single base substitutions and the doublet spectrum is empty. split_vcf() does not merge them. See ?split_vcf.
 sapply(sbs_split[c("SBS", "DBS", "ID")], nrow)
 #> SBS DBS  ID 
 #> 798   0   0
@@ -93,8 +98,7 @@ sapply(sbs_split[c("SBS", "DBS", "ID")], nrow)
 [`annotate_sbs_or_dbs_vcf()`](https://steverozen.github.io/mSigSpectra/reference/annotate_sbs_or_dbs_vcf.md)
 adds:
 
-- `seq.<N>bases` — the flanking sequence context (default
-  `seq.21bases`).
+- `seq.<N>bases`: the flanking sequence context (default `seq.21bases`).
 - For ref genomes with a shipped transcript-ranges table (GRCh37 /
   GRCh38 / GRCm38), the transcript-strand columns `trans.start.pos`,
   `trans.end.pos`, `trans.strand`, `trans.Ensembl.gene.ID`,
@@ -118,9 +122,9 @@ new_cols
 A variant in more than one transcript gets one row per transcript, so
 the annotated table can have more rows than the input. Each row has the
 strand of its own transcript, so a variant with `bothstrand` TRUE has
-rows with both `"+"` and `"-"`. The catalog builders below remove these
-duplicate rows before counting. If you count variants yourself, count
-unique `CHROM`, `POS`, `REF` and `ALT`.
+rows with both `"+"` and `"-"`. The functions that build spectra below
+remove these duplicate rows before counting. If you count variants
+yourself, count unique `CHROM`, `POS`, `REF` and `ALT`.
 
 ``` r
 
@@ -130,9 +134,9 @@ c(rows = nrow(sbs_ann),
 #>      806      798
 ```
 
-## 6. Build SBS catalogs
+## 6. Build SBS spectra
 
-A catalog is a single-column numeric matrix with attributes (no S3
+A spectrum is a single-column numeric matrix with attributes (no S3
 class). One call per resolution.
 
 ``` r
@@ -192,30 +196,30 @@ catalog_attrs(cat96)
 #> 106058961  53511169  81041806  66773820  85103213  63617716 108282800 108631566
 ```
 
-## 7. Plot SBS catalogs
+## 7. Plot SBS spectra
 
 ``` r
 
-plot_SBS96(cat96, plot_title = "Strelka.SBS.GRCh37.s1 — SBS96")
+plot_SBS96(cat96, plot_title = "Strelka.SBS.GRCh37.s1: SBS96")
 ```
 
 ![](mSigSpectra_files/figure-html/plot-sbs96-1.png)
 
 ``` r
 
-plot_SBS192(cat192, plot_title = "Strelka.SBS.GRCh37.s1 — SBS192 (stranded)")
+plot_SBS192(cat192, plot_title = "Strelka.SBS.GRCh37.s1: SBS192 (stranded)")
 ```
 
 ![](mSigSpectra_files/figure-html/plot-sbs192-1.png)
 
 ``` r
 
-plot_SBS1536(cat1536, plot_title = "Strelka.SBS.GRCh37.s1 — SBS1536")
+plot_SBS1536(cat1536, plot_title = "Strelka.SBS.GRCh37.s1: SBS1536")
 ```
 
 ![](mSigSpectra_files/figure-html/plot-sbs1536-1.png)
 
-## 8. Build and plot ID catalogs
+## 8. Build and plot ID spectra
 
 The Strelka indel VCF goes through
 [`annotate_id_vcf()`](https://steverozen.github.io/mSigSpectra/reference/annotate_id_vcf.md).
@@ -251,21 +255,21 @@ cat_id476 <- vcf_to_id_catalog(id_ann, type = "ID476", ref_genome = "GRCh37",
 
 ``` r
 
-plot_ID83(cat_id83, plot_title = "Strelka.ID.GRCh37.s1 — ID83")
+plot_ID83(cat_id83, plot_title = "Strelka.ID.GRCh37.s1: ID83")
 ```
 
 ![](mSigSpectra_files/figure-html/plot-id83-1.png)
 
 ``` r
 
-plot_ID89(cat_id89, plot_title = "Strelka.ID.GRCh37.s1 — ID89")
+plot_ID89(cat_id89, plot_title = "Strelka.ID.GRCh37.s1: ID89")
 ```
 
 ![](mSigSpectra_files/figure-html/plot-id89-1.png)
 
 ``` r
 
-plot_ID476(cat_id476, plot_title = "Strelka.ID.GRCh37.s1 — ID476")
+plot_ID476(cat_id476, plot_title = "Strelka.ID.GRCh37.s1: ID476")
 ```
 
 ![](mSigSpectra_files/figure-html/plot-id476-1.png)
@@ -286,7 +290,7 @@ attr(cat96_density, "counts_or_density")
 ``` r
 
 plot_SBS96(cat96_density,
-           plot_title = "Strelka.SBS.GRCh37.s1 — SBS96 (density)")
+           plot_title = "Strelka.SBS.GRCh37.s1: SBS96 (density)")
 ```
 
 ![](mSigSpectra_files/figure-html/plot-sbs96-density-1.png)
@@ -301,7 +305,7 @@ all.equal(as.numeric(cat96_from_1536[, 1]),
 #> [1] TRUE
 ```
 
-## 11. Catalog I/O
+## 11. Reading and writing spectra
 
 ICAMS-native CSV is the default and only output format today;
 SigProfiler and COSMIC formats are supported on input.
@@ -317,22 +321,22 @@ identical(as.numeric(cat96), as.numeric(cat96_back))
 
 ## See also
 
-- [`?read_vcf`](https://steverozen.github.io/mSigSpectra/reference/read_vcf.md)
-  — the caller-agnostic reader.
-- [`?annotate_sbs_or_dbs_vcf`](https://steverozen.github.io/mSigSpectra/reference/annotate_sbs_or_dbs_vcf.md)
-  — sequence context + transcript strand for SBS / DBS.
-- [`?annotate_id_vcf`](https://steverozen.github.io/mSigSpectra/reference/annotate_id_vcf.md)
-  — indel justification + classification (COSMIC 83 / Koh 89 /
-  Koh 476) + transcript strand.
+- [`?read_vcf`](https://steverozen.github.io/mSigSpectra/reference/read_vcf.md):
+  the caller-agnostic reader.
+- [`?annotate_sbs_or_dbs_vcf`](https://steverozen.github.io/mSigSpectra/reference/annotate_sbs_or_dbs_vcf.md):
+  sequence context + transcript strand for SBS / DBS.
+- [`?annotate_id_vcf`](https://steverozen.github.io/mSigSpectra/reference/annotate_id_vcf.md):
+  indel justification + classification (COSMIC 83 / Koh 89 / Koh 476) +
+  transcript strand.
 - [`?vcf_to_sbs_catalog`](https://steverozen.github.io/mSigSpectra/reference/vcf_to_sbs_catalog.md),
   [`?vcf_to_dbs_catalog`](https://steverozen.github.io/mSigSpectra/reference/vcf_to_dbs_catalog.md),
-  [`?vcf_to_id_catalog`](https://steverozen.github.io/mSigSpectra/reference/vcf_to_id_catalog.md)
-  — per-variant-type catalog builders.
+  [`?vcf_to_id_catalog`](https://steverozen.github.io/mSigSpectra/reference/vcf_to_id_catalog.md):
+  per-variant-type functions that build spectra.
 - [`?transform_catalog`](https://steverozen.github.io/mSigSpectra/reference/transform_catalog.md)
   /
-  [`?collapse_catalog`](https://steverozen.github.io/mSigSpectra/reference/collapse_catalog.md)
-  — counts ↔︎ density and finer-to-coarser collapse.
-- [`?check_and_remove_discarded_variants`](https://steverozen.github.io/mSigSpectra/reference/check_and_remove_discarded_variants.md)
-  — optional defensive QC.
+  [`?collapse_catalog`](https://steverozen.github.io/mSigSpectra/reference/collapse_catalog.md):
+  counts ↔︎ density and finer-to-coarser collapse.
+- [`?check_and_remove_discarded_variants`](https://steverozen.github.io/mSigSpectra/reference/check_and_remove_discarded_variants.md):
+  optional defensive QC.
 - The README’s “Gotchas” section documents the cases this pipeline
   intentionally leaves to the user.

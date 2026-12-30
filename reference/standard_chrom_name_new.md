@@ -2,8 +2,8 @@
 
 Splits `df` into rows with canonical chromosome names and rows with
 non-standard chromosome names (those containing any of `GL`, `KI`,
-`random`, `Hs`, `M`, `JH`, `fix`, `alt`). Emits a warning when any rows
-are discarded.
+`random`, `Hs`, `M`, `JH`, `fix`, `alt`, `NC_007605`, `hs37d5`). Emits a
+warning when rows are discarded.
 
 ## Usage
 
@@ -30,3 +30,10 @@ A list with elements
 
 - `discarded.variants`: **non-NULL only if** any rows were discarded;
   each discarded row gets a `discarded.reason` column.
+
+## Details
+
+[`check_and_remove_discarded_variants()`](https://steverozen.github.io/mSigSpectra/reference/check_and_remove_discarded_variants.md)
+uses this function, because it is not given a reference genome. The
+annotators use `select_rows_by_chromosome()`, which compares each
+chromosome with the reference genome and the transcript table.

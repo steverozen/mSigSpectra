@@ -3,7 +3,7 @@
 Writes `catalog` in ICAMS-native CSV format (the only format currently
 supported for writing). The row-header columns that precede the sample
 columns are taken from the shipped `catalog.row.headers` object for the
-catalog's type.
+spectrum's type.
 
 ## Usage
 
@@ -20,7 +20,7 @@ write_catalog(
 
 - catalog:
 
-  A catalog (see
+  A spectrum (see
   [`as_catalog()`](https://steverozen.github.io/mSigSpectra/reference/as_catalog.md)).
 
 - file:

@@ -1,4 +1,4 @@
-# Collapse a higher-resolution catalog to a lower-resolution one
+# Collapse a higher-resolution spectrum to a lower-resolution one
 
 Supports:
 
@@ -18,12 +18,12 @@ collapse_catalog(catalog, to = c("SBS96", "DBS78"))
 
 - catalog:
 
-  An mSigSpectra catalog.
+  A matrix of spectra or signatures.
 
 - to:
 
-  Target catalog type (`"SBS96"`, `"DBS78"`).
+  Target spectrum type (`"SBS96"`, `"DBS78"`).
 
 ## Value
 
-A new catalog with the collapsed rows.
+A new spectrum with the collapsed rows.

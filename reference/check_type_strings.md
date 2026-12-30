@@ -1,6 +1,6 @@
-# Stop if class strings are not rows of the catalog row order
+# Stop if class strings are not rows of the spectrum row order
 
-Stop if class strings are not rows of the catalog row order
+Stop if class strings are not rows of the spectrum row order
 
 ## Usage
 
@@ -25,7 +25,7 @@ check_type_strings(
 
 - row_order:
 
-  Character vector of the catalog's canonical class strings, from
+  Character vector of the spectrum's canonical class strings, from
   [`catalog_row_order`](https://steverozen.github.io/mSigSpectra/reference/catalog_row_order.md).
 
 - column_name:

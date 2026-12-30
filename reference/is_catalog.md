@@ -1,6 +1,6 @@
-# Check whether an object looks like an mSigSpectra catalog
+# Check whether an object looks like a matrix of spectra or signatures
 
-Returns `TRUE` if `x` is a numeric matrix with the five catalog
+Returns `TRUE` if `x` is a numeric matrix with the five spectrum
 attributes (`type`, `counts_or_density`, `ref_genome`, `region`,
 `abundance`) and canonical rownames for its type.
 
@@ -19,5 +19,5 @@ is_catalog(x)
 ## Value
 
 A single logical value: `TRUE` if `x` is a numeric matrix carrying the
-catalog attributes with the canonical row names for its `type`,
+spectrum attributes with the canonical row names for its `type`,
 otherwise `FALSE`.

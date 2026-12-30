@@ -13,7 +13,10 @@ justify_id_vcf(
   name.of.VCF = NULL,
   suppress.discarded.variants.warnings = TRUE,
   explain_indels = 1,
-  context_width_multiplier = 20L
+  context_width_multiplier = 20L,
+  trans_ranges = NULL,
+  not_in_genome = c("stop", "drop"),
+  not_in_transcripts = c("drop", "stop")
 )
 ```
 
@@ -21,10 +24,11 @@ justify_id_vcf(
 
 - ID.vcf:
 
-  An in-memory ID (insertion/deletion) VCF as a `data.frame`. This
-  function expects that there is a "context base" to the left, for
-  example REF = ACG, ALT = A (deletion of CG) or REF = A, ALT = ACC
-  (insertion of CC).
+  An in-memory ID (insertion/deletion) VCF as a `data.frame`, a
+  `data.table` or a tibble. It is converted to a `data.table`, and the
+  table of the caller is not changed. This function expects that there
+  is a "context base" to the left, for example REF = ACG, ALT = A
+  (deletion of CG) or REF = A, ALT = ACC (insertion of CC).
 
 - ref.genome:
 
@@ -49,12 +53,34 @@ justify_id_vcf(
   Used to guess how much sequence on each side of an indel is needed to
   categorize it.
 
+- trans_ranges:
+
+  Optional transcript-ranges `data.table`. If `NULL`, the table of the
+  package is used when there is one for `ref.genome`. This function uses
+  only the chromosomes of the table, for the test that
+  `not_in_transcripts` controls.
+
+- not_in_genome:
+
+  What to do with rows whose chromosome is not a sequence of
+  `ref.genome`. `"stop"` stops with an error. `"drop"` removes the rows
+  and returns them in `discarded.variants`. See the section "Chromosome
+  names" in
+  [`annotate_id_vcf()`](https://steverozen.github.io/mSigSpectra/reference/annotate_id_vcf.md).
+
+- not_in_transcripts:
+
+  What to do with rows whose chromosome is a sequence of `ref.genome`
+  but is not in the transcript table. `"drop"` removes the rows and
+  returns them in `discarded.variants`. `"stop"` stops with an error.
+
 ## Value
 
 A list of elements:
 
-- `annotated.vcf`: The original VCF data frame in which `POS`, `REF` and
-  `ALT` with new columns added to the input data frame:
+- `annotated.vcf`: A `data.table`, the input VCF with `POS`, `REF` and
+  `ALT` rewritten for the left-justified indel and with these new
+  columns:
 
   - `seq.context`: The sequence embedding the variant.
 
@@ -63,9 +89,9 @@ A list of elements:
 
   - `pos_shift`
 
-- `discarded.variants`: **Non-NULL only if** there are variants that
-  were excluded from the analysis. See the added extra column
-  `discarded.reason` for more details.
+- `discarded.variants`: A `data.table`. **Non-NULL only if** there are
+  variants that were excluded from the analysis. See the added extra
+  column `discarded.reason` for more details.
 
 ## Details
 
@@ -84,6 +110,12 @@ and `ALT` to match. `pos_shift` is how far `POS` moved, so the original
 position is `POS + pos_shift`. All later steps, including
 transcript-strand annotation and classification, use the left-justified
 `POS`, `REF` and `ALT`.
+
+Before that, the chromosome of each row is tested against `ref.genome`
+and the transcript table, and chromosome names are matched to the
+sequences of the genome, as the section "Chromosome names" of
+[`annotate_id_vcf()`](https://steverozen.github.io/mSigSpectra/reference/annotate_id_vcf.md)
+describes.
 
 ## Examples
 

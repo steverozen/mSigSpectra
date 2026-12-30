@@ -1,9 +1,9 @@
 # Turn a numeric matrix into a mutational-spectrum catalog
 
-Attaches the standard catalog attributes (`type`, `counts_or_density`,
+Attaches the standard spectrum attributes (`type`, `counts_or_density`,
 `ref_genome`, `region`, `abundance`) to `x` and returns it. **No S3
-class is set** — mSigSpectra catalogs are plain matrices with
-attributes; functions key off `attr(x, "type")` via explicit checks.
+class is set**. Spectra are plain matrices with attributes, and
+functions key off `attr(x, "type")` via explicit checks.
 
 ## Usage
 
@@ -29,7 +29,7 @@ as_catalog(
 
 - type:
 
-  Optional catalog type identifier (`"SBS96"`, `"DBS78"`, `"ID83"`,
+  Optional spectrum type identifier (`"SBS96"`, `"DBS78"`, `"ID83"`,
   etc.). Inferred from `nrow(x)` if `NULL`.
 
 - ref_genome:
@@ -40,7 +40,7 @@ as_catalog(
 - region:
 
   One of `"genome"`, `"exome"`, `"transcript"`, `"unknown"`. For
-  stranded catalogs (`SBS192`, `DBS144`) `"genome"` is silently promoted
+  stranded spectra (`SBS192`, `DBS144`) `"genome"` is silently promoted
   to `"transcript"`.
 
 - abundance:
@@ -56,7 +56,7 @@ as_catalog(
 - infer_rownames:
 
   If `TRUE` and `x` has no rownames, the canonical rownames for the
-  catalog type are attached (**assuming the row order is already
+  spectrum type are attached (**assuming the row order is already
   correct**). If `FALSE`, `x` must already have the canonical rownames.
 
 ## Value

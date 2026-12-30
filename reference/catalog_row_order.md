@@ -1,8 +1,8 @@
-# Return catalog row orders for all supported catalog types
+# Return spectrum row orders for all supported spectrum types
 
 Returns a named list containing the canonical row ordering for each
-catalog type. These are used for validation and ordering of mutation
-catalogs.
+spectrum type. These are used for validation and ordering of mutation
+spectra.
 
 ## Usage
 

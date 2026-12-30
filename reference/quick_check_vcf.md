@@ -59,4 +59,4 @@ different variants, and all of them are kept. A message lists the
 positions. See the section "Two variants at one position" in
 [`vcf_to_id_catalog`](https://steverozen.github.io/mSigSpectra/reference/vcf_to_id_catalog.md).
 Before version 0.1.4 this function kept one row per `CHROM` and `POS`,
-so the second indel at a position was left out of the catalog.
+so the second indel at a position was left out of the spectrum.

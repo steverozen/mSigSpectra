@@ -3,9 +3,9 @@
 The inverse of
 [`change_476_type_ids_to_open_intervals`](https://steverozen.github.io/mSigSpectra/reference/change_476_type_ids_to_open_intervals.md).
 Rewrites open-ended repeat-count suffixes such as `":R(5,)"` as the
-bounded form `":R(5,9)"` that catalogs built before mSigSpectra 0.1.4
+bounded form `":R(5,9)"` that spectra built before mSigSpectra 0.1.4
 carry, and that `liu_et_al_476_spectra.tsv` uses. Use it to compare a
-current catalog with stored or published numbers. The open form is
+current spectrum with stored or published numbers. The open form is
 canonical.
 
 ## Usage

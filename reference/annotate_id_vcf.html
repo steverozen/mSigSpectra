@@ -54,7 +54,9 @@ each justified indel into the COSMIC 83, Koh 89, and Koh 476 schemes.</p>
 <span>  suppress_discarded_variants_warnings <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  explain_indels <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  context_width_multiplier <span class="op">=</span> <span class="fl">20L</span>,</span>
-<span>  add_transcript_ranges <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  add_transcript_ranges <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  not_in_genome <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"stop"</span>, <span class="st">"drop"</span><span class="op">)</span>,</span>
+<span>  not_in_transcripts <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"drop"</span>, <span class="st">"stop"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -63,7 +65,9 @@ each justified indel into the COSMIC 83, Koh 89, and Koh 476 schemes.</p>
 
 
 <dl><dt id="arg-vcf">vcf<a class="anchor" aria-label="anchor" href="#arg-vcf"></a></dt>
-<dd><p>An in-memory ID VCF as a <code>data.frame</code> / <code>data.table</code>. Expects
+<dd><p>An in-memory ID VCF as a <code>data.frame</code>, a <code>data.table</code> or a
+tibble. It is converted to a
+<code>data.table</code>, and the table of the caller is not changed. Expects
 a "context base" to the left of the indel, e.g. <code>REF = "ACG"</code>,
 <code>ALT = "A"</code> (deletion of <code>CG</code>) or <code>REF = "A"</code>, <code>ALT = "ACC"</code> (insertion
 of <code>CC</code>).</p></dd>
@@ -75,9 +79,11 @@ of <code>CC</code>).</p></dd>
 
 
 <dt id="arg-trans-ranges">trans_ranges<a class="anchor" aria-label="anchor" href="#arg-trans-ranges"></a></dt>
-<dd><p>Optional transcript-ranges <code>data.table</code>. If <code>NULL</code>
-and <code>add_transcript_ranges = TRUE</code>, the shipped table is used when
-available for <code>ref_genome</code>.</p></dd>
+<dd><p>Optional transcript-ranges <code>data.table</code>. If <code>NULL</code>,
+the shipped table is used when available for <code>ref_genome</code>. The table
+gives the transcript columns when <code>add_transcript_ranges = TRUE</code>, and
+in every case the chromosomes for the second test of the section
+"Chromosome names".</p></dd>
 
 
 <dt id="arg-name-of-vcf">name_of_vcf<a class="anchor" aria-label="anchor" href="#arg-name-of-vcf"></a></dt>
@@ -105,10 +111,25 @@ flanking sequence (per side) is needed to categorize each indel.</p></dd>
 <dd><p>If <code>TRUE</code>, annotate transcript strand when a
 transcript-ranges table is available.</p></dd>
 
+
+<dt id="arg-not-in-genome">not_in_genome<a class="anchor" aria-label="anchor" href="#arg-not-in-genome"></a></dt>
+<dd><p>What to do with rows whose chromosome is not a
+sequence of <code>ref_genome</code>. <code>"stop"</code> stops with an error. <code>"drop"</code>
+removes the rows and returns them in <code>discarded.variants</code>. See the
+section "Chromosome names".</p></dd>
+
+
+<dt id="arg-not-in-transcripts">not_in_transcripts<a class="anchor" aria-label="anchor" href="#arg-not-in-transcripts"></a></dt>
+<dd><p>What to do with rows whose chromosome is a
+sequence of <code>ref_genome</code> but is not in the transcript table. <code>"drop"</code>
+removes the rows and returns them in <code>discarded.variants</code>. <code>"stop"</code>
+stops with an error. See the section "Chromosome names".</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list with:</p><ul><li><p><code>annotated.vcf</code>: the input VCF with new columns <code>seq.context</code>,
+    <p>A list with:</p><ul><li><p><code>annotated.vcf</code>: a <code>data.table</code>, the input VCF with new columns
+<code>seq.context</code>,
 <code>seq.context.width</code>, <code>pos_shift</code>, <code>COSMIC_83</code>, <code>Koh_89</code>, <code>Koh_476</code>,
 and (when transcript ranges are available) the transcript columns of
 <code><a href="add_transcript_strand.html">add_transcript_strand()</a></code>, including <code>trans.strand</code> and <code>bothstrand</code>.
@@ -116,8 +137,11 @@ and (when transcript ranges are available) the transcript columns of
 so <code>annotated.vcf</code> can have more rows than <code>vcf</code> (see
 <code><a href="add_transcript_strand.html">add_transcript_strand()</a></code>). To add a genic / intergenic label, call
 <code><a href="add_dna_region.html">add_dna_region()</a></code> on it.</p></li>
-<li><p><code>discarded.variants</code>: rows that could not be justified, or <code>NULL</code> if
-none were discarded.</p></li>
+<li><p><code>discarded.variants</code>: a <code>data.table</code> of the rows that were not
+annotated, with the
+reason in the column <code>discarded.reason</code>, or <code>NULL</code> if every row was
+annotated. See the sections "Chromosome names" and "Rows that are not
+annotated".</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -136,6 +160,99 @@ leftmost position that gives the same sequence and rewrites <code>POS</code>,
 original position is <code>POS + pos_shift</code>. All later steps, including
 transcript-strand annotation and classification, use the left-justified
 <code>POS</code>, <code>REF</code> and <code>ALT</code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="chromosome-names">Chromosome names<a class="anchor" aria-label="anchor" href="#chromosome-names"></a></h2>
+
+
+<p>Two tests are made on the chromosome of each row before the row is
+annotated.</p><ol><li><p><strong>Is the chromosome a sequence of <code>ref_genome</code>?</strong> If it is not,
+<code>not_in_genome</code> decides what happens. With <code>"stop"</code> the function
+stops with an error that names the chromosomes. A name that the
+genome does not have usually means that the wrong genome was given or
+that the names are written in another form. With <code>"drop"</code> the rows
+are removed. This is for a VCF with rows on sequences that the genome
+package lacks, such as <code>chrEBV</code> or the HLA sequences of some GRCh38
+alignments. Even with <code>"drop"</code> the function stops when the genome has
+none of the chromosomes of the VCF.</p></li>
+<li><p><strong>Is the chromosome in the transcript table?</strong> If it is not,
+<code>not_in_transcripts</code> decides. With <code>"drop"</code> the rows are removed, and
+with <code>"stop"</code> the function stops with an error. The transcript table
+is <code>trans_ranges</code>, or the table of the package for <code>ref_genome</code>. The
+test does not depend on <code>add_transcript_ranges</code>.</p></li>
+</ol><p>The transcript tables of the package (<a href="trans.ranges.html">trans.ranges</a>) have the
+autosomes, X and Y. So for <code>"GRCh37"</code>, <code>"GRCh38"</code> and <code>"GRCm38"</code> the
+second test removes indels on the mitochondrial chromosome, on unplaced,
+unlocalized, alternate and fix sequences, and on the Epstein-Barr virus
+sequence <code>NC_007605</code> and the decoy sequence <code>hs37d5</code> of
+<code>BSgenome.Hsapiens.1000genomes.hs37d5</code>. The removed rows are returned in
+<code>discarded.variants</code> with the reason
+<code>Chromosome is not in the reference genome</code> or
+<code>Chromosome is not in the transcript table</code>. A warning is given when
+<code>suppress_discarded_variants_warnings</code> is <code>FALSE</code>.</p>
+<p>When there is no transcript table, only the first test is made. This is
+the case for a BSgenome object of a genome package other than the three
+above, unless <code>trans_ranges</code> is given. Indels on every sequence of the
+genome are then annotated, the mitochondrial chromosome included, and a
+message says so. Remove rows from the VCF beforehand to leave sequences
+out.</p>
+<p>A chromosome name of the VCF does not have to be written as the genome
+writes it. It is matched to a sequence of <code>ref_genome</code> as follows, and
+<code>CHROM</code> is returned as it was given.</p><table class="table table"><tr><td>In the VCF</td><td>Matches in the genome</td><td>When</td></tr><tr><td><code>1</code>, <code>chr1</code></td><td><code>1</code> or <code>chr1</code>, whichever the genome has</td><td>always</td></tr><tr><td><code>23</code>, <code>chr23</code></td><td><code>X</code> or <code>chrX</code></td><td>human genome</td></tr><tr><td><code>24</code>, <code>chr24</code></td><td><code>Y</code> or <code>chrY</code></td><td>human genome</td></tr><tr><td><code>20</code>, <code>chr20</code></td><td><code>X</code> or <code>chrX</code></td><td>mouse genome</td></tr><tr><td><code>21</code>, <code>chr21</code></td><td><code>Y</code> or <code>chrY</code></td><td>mouse genome</td></tr><tr><td><code>M</code>, <code>MT</code>, <code>chrM</code>, <code>chrMT</code></td><td>the mitochondrial sequence, under the name that the genome has for it</td><td>always</td></tr></table><p>An exact match is tried first, so <code>20</code> is chromosome 20 for a human
+genome and X only for a mouse genome. The match is case sensitive. A
+prefix that is not lowercase, such as <code>Chr1</code> or <code>CHR1</code>, is not matched,
+and the first test treats such a name as one that the genome does not
+have. Two kinds of VCF stop the function with an error: one that mixes
+names with and without the prefix, such as <code>chr1</code> and <code>2</code>, and one that
+has two names of one chromosome, such as <code>23</code> and <code>X</code>.</p>
+<p>Before version 0.1.4 the rows to remove were found with a list of name
+patterns, such as <code>M</code> and <code>GL</code>, and a row on <code>NC_007605</code> or <code>hs37d5</code>
+stopped the function with an error.
+<code><a href="check_and_remove_discarded_variants.html">check_and_remove_discarded_variants()</a></code>, which is not given a reference
+genome, still uses that list.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="rows-that-are-not-annotated">Rows that are not annotated<a class="anchor" aria-label="anchor" href="#rows-that-are-not-annotated"></a></h2>
+
+
+<p>A row that is not a plain insertion or deletion on one of those
+chromosomes is removed and returned in <code>discarded.variants</code>, with the
+reason in the column <code>discarded.reason</code>. A plain deletion is written
+like <code>REF = "ACG"</code>, <code>ALT = "A"</code> and a plain insertion like <code>REF = "A"</code>,
+<code>ALT = "ACC"</code>, so the shorter allele is the one base before the indel.
+The reasons are:</p><ul><li><p><code>Chromosome is not in the reference genome</code> and
+<code>Chromosome is not in the transcript table</code>, described above.</p></li>
+<li><p><code>Complex indel</code>: <code>REF</code> and <code>ALT</code> differ in length and in their first
+base, as in <code>REF = "AG"</code>, <code>ALT = "T"</code>.</p></li>
+<li><p><code>Complex indel: shorter allele has more than one base</code>: <code>REF</code> and
+<code>ALT</code> share their first base, but both have more than one base, as in
+<code>REF = "ACG"</code>, <code>ALT = "ATTTT"</code>. This is a deletion and an insertion at
+once. A plain indel that is only written with extra shared bases, such
+as <code>REF = "CAA"</code>, <code>ALT = "CA"</code>, is not rejected. It is first rewritten
+in its shortest form, here <code>REF = "CA"</code>, <code>ALT = "C"</code> (see
+<code><a href="expand_multi_allele_rows.html">expand_multi_allele_rows()</a></code>).</p></li>
+<li><p><code>ID variant whose REF alleles do not match the extracted sequence from ref.genome</code>: <code>REF</code> is not what the reference genome has at <code>POS</code>. This
+usually means that the VCF was made with another genome build.</p></li>
+<li><p><code>Sequence context extends beyond the end of the chromosome</code>: the indel
+is so close to the first or last base of its chromosome that the
+sequence context it needs, 20 times its length on each side and 21
+bases at least, does not fit.</p></li>
+<li><p><code>Variant has ambiguous REF base</code>: the first base of <code>REF</code> is not A, C,
+G or T, for example N.</p></li>
+<li><p><code>Inserted or deleted sequence has a base other than A, C, G or T</code>: an
+inserted or deleted base is undetermined, as in <code>REF = "A"</code>,
+<code>ALT = "AN"</code> or <code>ALT = "ANN"</code>. The repeat count and the microhomology
+of such an indel cannot be determined.</p></li>
+<li><p><code>ID variant with same number of bases for REF and ALT alleles</code>: a
+substitution in an indel VCF.</p></li>
+<li><p><code>ALT allele of a multi-allele row is not a nucleotide sequence</code>: an
+allele such as <code>*</code> on a row with several alleles.</p></li>
+<li><p><code>Variant with same REF and ALT</code>, <code>Variant has empty REF or ALT alleles</code> and <code>REF or ALT is NA</code>.</p></li>
+</ul><p>A row is not removed because it shares its position with another row.
+Two different indels at one position are both annotated, and a row with
+several <code>ALT</code> alleles (<code>ALT = "GC,GT"</code>) is split into one row per allele
+first. See the sections "Two variants at one position" and "Several ALT
+alleles on one row" in <code><a href="vcf_to_id_catalog.html">vcf_to_id_catalog()</a></code>.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -31,7 +31,7 @@ vcf_to_dbs_catalog(
 
 - ref_genome:
 
-  Optional BSgenome object or alias; recorded on the output catalog.
+  Optional BSgenome object or alias; recorded on the output spectrum.
 
 - region:
 
@@ -39,9 +39,9 @@ vcf_to_dbs_catalog(
 
 - sample_name:
 
-  Column name for the single-sample catalog matrix.
+  Column name for the single-sample spectrum matrix.
 
 ## Value
 
-A single-column numeric matrix with catalog attributes (see
+A single-column numeric matrix with spectrum attributes (see
 [`as_catalog()`](https://steverozen.github.io/mSigSpectra/reference/as_catalog.md)).

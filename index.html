@@ -50,20 +50,22 @@
 <div class="page-header"><h1 id="msigspectra">mSigSpectra<a class="anchor" aria-label="anchor" href="#msigspectra"></a>
 </h1></div>
 <p>Build mutational-spectrum catalogs from VCF files.</p>
-<p>mSigSpectra is the <strong>lean, variant-caller-agnostic successor to <a href="https://github.com/steverozen/ICAMS" class="external-link">ICAMS</a></strong> — it keeps the numerical core (VCF reading, annotation, indel justification, and SBS / DBS / ID catalog construction) and drops everything else. <strong>Plotting is now handled by the separate <a href="https://github.com/steverozen/mSigPlot" class="external-link"><code>mSigPlot</code></a> package.</strong> Shiny, PDF / zip reporting, and per-caller VAF extraction are intentionally out of scope.</p>
+<p>mSigSpectra is the <strong>lean, variant-caller-agnostic successor to <a href="https://github.com/steverozen/ICAMS" class="external-link">ICAMS</a></strong>. It keeps the numerical core (VCF reading, annotation, indel justification, and SBS / DBS / ID spectrum construction) and drops everything else. <strong>Plotting is now handled by the separate <a href="https://github.com/steverozen/mSigPlot" class="external-link"><code>mSigPlot</code></a> package.</strong> Shiny, PDF / zip reporting, and per-caller VAF extraction are intentionally out of scope.</p>
 <div class="section level2">
 <h2 id="what-it-does">What it does<a class="anchor" aria-label="anchor" href="#what-it-does"></a>
 </h2>
-<pre><code>read_vcf()  →  split_vcf()  →  annotate_vcf()  →  vcf_to_catalog()</code></pre>
+<pre><code>read_vcf()  →  split_vcf()  →  annotate_sbs_or_dbs_vcf()  →  vcf_to_sbs_catalog()
+                              annotate_sbs_or_dbs_vcf()  →  vcf_to_dbs_catalog()
+                              annotate_id_vcf()          →  vcf_to_id_catalog()</code></pre>
 <ul>
 <li>
-<code><a href="reference/read_vcf.html">read_vcf()</a></code> — reads any VCF file body. <strong>Variant-caller-agnostic:</strong> it does not parse <code>FORMAT</code> / sample columns or extract VAF.</li>
+<code><a href="reference/read_vcf.html">read_vcf()</a></code> reads any VCF file body. <strong>Variant-caller-agnostic:</strong> it does not parse <code>FORMAT</code> / sample columns or extract VAF.</li>
 <li>
-<code><a href="reference/split_vcf.html">split_vcf()</a></code> — partitions a VCF into SBS / DBS / ID sub-tables by <code>REF</code>/<code>ALT</code> length alone.</li>
+<code><a href="reference/split_vcf.html">split_vcf()</a></code> partitions a VCF into SBS / DBS / ID sub-tables by <code>REF</code>/<code>ALT</code> length alone.</li>
 <li>
-<code>annotate_vcf()</code> — adds flanking sequence context (<code><a href="https://rdrr.io/pkg/Biostrings/man/getSeq.html" class="external-link">BSgenome::getSeq</a></code>), transcript strand (<code><a href="https://rdrr.io/pkg/IRanges/man/findOverlaps-methods.html" class="external-link">GenomicRanges::findOverlaps</a></code> against shipped GENCODE tables), and — for indels — left-justifies and categorizes them (COSMIC-83 / Koh-89 / Koh-476).</li>
+<code><a href="reference/annotate_sbs_or_dbs_vcf.html">annotate_sbs_or_dbs_vcf()</a></code> adds flanking sequence context (<code><a href="https://rdrr.io/pkg/Biostrings/man/getSeq.html" class="external-link">BSgenome::getSeq</a></code>) and transcript strand (<code><a href="https://rdrr.io/pkg/IRanges/man/findOverlaps-methods.html" class="external-link">GenomicRanges::findOverlaps</a></code> against shipped GENCODE tables) to substitutions. <code><a href="reference/annotate_id_vcf.html">annotate_id_vcf()</a></code> left-justifies indels and categorizes them (COSMIC-83 / Koh-89 / Koh-476).</li>
 <li>
-<code>vcf_to_catalog()</code> — produces a single catalog of any of these types: <code>SBS96</code>, <code>SBS192</code>, <code>SBS1536</code>, <code>DBS78</code>, <code>DBS136</code>, <code>DBS144</code>, <code>ID83</code>, <code>ID89</code>, <code>ID166</code>, <code>ID476</code>.</li>
+<code><a href="reference/vcf_to_sbs_catalog.html">vcf_to_sbs_catalog()</a></code>, <code><a href="reference/vcf_to_dbs_catalog.html">vcf_to_dbs_catalog()</a></code> and <code><a href="reference/vcf_to_id_catalog.html">vcf_to_id_catalog()</a></code> each produce a single spectrum of one of these types: <code>SBS96</code>, <code>SBS192</code>, <code>SBS1536</code>, <code>DBS78</code>, <code>DBS136</code>, <code>DBS144</code>, <code>ID83</code>, <code>ID89</code>, <code>ID166</code>, <code>ID476</code>.</li>
 </ul>
 <p>The output is a plain numeric matrix with attributes (<code>type</code>, <code>counts_or_density</code>, <code>ref_genome</code>, <code>region</code>, <code>abundance</code>). <strong>No S3 classes.</strong> Functions key off <code>attr(x, "type")</code> via explicit checks.</p>
 </div>
@@ -94,14 +96,15 @@
 <span><span class="va">vcf</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/read_vcf.html">read_vcf</a></span><span class="op">(</span><span class="st">"my_sample.vcf"</span>, filter <span class="op">=</span> <span class="st">"PASS"</span><span class="op">)</span></span>
 <span><span class="va">parts</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/split_vcf.html">split_vcf</a></span><span class="op">(</span><span class="va">vcf</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">ann_sbs</span> <span class="op">&lt;-</span> <span class="fu">annotate_vcf</span><span class="op">(</span><span class="va">parts</span><span class="op">$</span><span class="va">SBS</span>, ref_genome <span class="op">=</span> <span class="st">"GRCh38"</span>,</span>
-<span>                        variant_type <span class="op">=</span> <span class="st">"SBS"</span><span class="op">)</span></span>
-<span><span class="va">sbs96</span> <span class="op">&lt;-</span> <span class="fu">vcf_to_catalog</span><span class="op">(</span><span class="va">ann_sbs</span>, type <span class="op">=</span> <span class="st">"SBS96"</span>,</span>
-<span>                        ref_genome <span class="op">=</span> <span class="st">"GRCh38"</span>, region <span class="op">=</span> <span class="st">"genome"</span>,</span>
-<span>                        sample_name <span class="op">=</span> <span class="st">"my_sample"</span><span class="op">)</span></span>
+<span><span class="va">ann_sbs</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/annotate_sbs_or_dbs_vcf.html">annotate_sbs_or_dbs_vcf</a></span><span class="op">(</span><span class="va">parts</span><span class="op">$</span><span class="va">SBS</span>,</span>
+<span>                                   ref_genome <span class="op">=</span> <span class="st">"GRCh38"</span><span class="op">)</span><span class="op">$</span><span class="va">annotated.vcf</span></span>
+<span><span class="va">sbs96</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/vcf_to_sbs_catalog.html">vcf_to_sbs_catalog</a></span><span class="op">(</span><span class="va">ann_sbs</span>, type <span class="op">=</span> <span class="st">"SBS96"</span>,</span>
+<span>                            ref_genome <span class="op">=</span> <span class="st">"GRCh38"</span>, region <span class="op">=</span> <span class="st">"genome"</span>,</span>
+<span>                            sample_name <span class="op">=</span> <span class="st">"my_sample"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://steverozen.github.io/mSigPlot/reference/bar_plots.html" class="external-link">plot_SBS96</a></span><span class="op">(</span><span class="va">sbs96</span><span class="op">)</span></span></code></pre></div>
-<p>See <a href="vignettes/mSigSpectra.Rmd"><code>vignettes/mSigSpectra.Rmd</code></a> for a full walk-through that reads a real VCF, generates SBS / DBS / ID catalogs, writes them to disk, and plots each one with mSigPlot.</p>
+<p>See <a href="vignettes/mSigSpectra.Rmd"><code>vignettes/mSigSpectra.Rmd</code></a> for a full walk-through that reads a real VCF, generates SBS / DBS / ID spectra, writes them to disk, and plots each one with mSigPlot.</p>
+<p>A VCF can be passed to these functions as a <code>data.frame</code>, a <code>data.table</code> or a tibble. Each function converts it to a <code>data.table</code>, leaves the table of the caller unchanged, and returns its VCF tables as <code>data.table</code>s.</p>
 </div>
 <div class="section level2">
 <h2 id="migrating-from-icams">Migrating from ICAMS<a class="anchor" aria-label="anchor" href="#migrating-from-icams"></a>
@@ -132,11 +135,14 @@
 <td>
 <code>AnnotateSBSVCF()</code> / <code>AnnotateDBSVCF()</code> / <code>AnnotateIDVCF()</code>
 </td>
-<td><code>annotate_vcf(variant_type = ...)</code></td>
+<td>
+<code><a href="reference/annotate_sbs_or_dbs_vcf.html">annotate_sbs_or_dbs_vcf()</a></code>, <code><a href="reference/annotate_id_vcf.html">annotate_id_vcf()</a></code>
+</td>
 </tr>
 <tr>
 <td><code>VCFsToCatalogs()</code></td>
-<td><code>vcfs_to_catalogs()</code></td>
+<td>
+<code><a href="reference/vcf_to_sbs_catalog.html">vcf_to_sbs_catalog()</a></code>, <code><a href="reference/vcf_to_dbs_catalog.html">vcf_to_dbs_catalog()</a></code>, <code><a href="reference/vcf_to_id_catalog.html">vcf_to_id_catalog()</a></code>, one VCF at a time</td>
 </tr>
 <tr>
 <td><code>as.catalog()</code></td>
@@ -160,7 +166,7 @@
 </tr>
 </tbody>
 </table>
-<p>UpperCamelCase is gone. S3 catalog classes (<code>SBS96Catalog</code>, <code>IndelCatalog</code>, …) are gone — catalogs are plain matrices with attributes. The <code>variant.caller</code> argument and the per-caller VAF extractors (<code>GetStrelkaVAF</code>, <code>GetMutectVAF</code>, etc.) are gone.</p>
+<p>UpperCamelCase is gone. S3 spectrum classes (<code>SBS96Catalog</code>, <code>IndelCatalog</code>, …) are gone. Spectra are plain matrices with attributes. The <code>variant.caller</code> argument and the per-caller VAF extractors (<code>GetStrelkaVAF</code>, <code>GetMutectVAF</code>, etc.) are gone.</p>
 </div>
 <div class="section level2">
 <h2 id="gotchas-you-have-to-handle-yourself">Gotchas you have to handle yourself<a class="anchor" aria-label="anchor" href="#gotchas-you-have-to-handle-yourself"></a>
@@ -169,19 +175,205 @@
 <div class="section level3">
 <h3 id="id_1-adjacent-sbss-are-not-merged-into-dbss">1. Adjacent SBSs are <em>not</em> merged into DBSs<a class="anchor" aria-label="anchor" href="#id_1-adjacent-sbss-are-not-merged-into-dbss"></a>
 </h3>
-<p>Some callers (notably Strelka) emit a real DBS as two adjacent SBSs at positions <em>p</em> and <em>p+1</em>. ICAMS’s Strelka-specific code path tried to detect these by VAF similarity and merged them into a single DBS row. <strong>mSigSpectra never does this</strong> — the result is one fewer DBS and two extra SBSs per pair. If your VCFs come from such a caller and you need DBSs, merge adjacent SBSs yourself (using your own VAF column) <strong>before calling <code><a href="reference/split_vcf.html">split_vcf()</a></code></strong>.</p>
+<p>Some callers (notably Strelka) emit a real DBS as two adjacent SBSs at positions <em>p</em> and <em>p+1</em>. ICAMS’s Strelka-specific code path tried to detect these by VAF similarity and merged them into a single DBS row. <strong>mSigSpectra never does this.</strong> The result is one fewer DBS and two extra SBSs per pair. If your VCFs come from such a caller and you need DBSs, merge adjacent SBSs yourself (using your own VAF column) <strong>before calling <code><a href="reference/split_vcf.html">split_vcf()</a></code></strong>.</p>
+<p><code><a href="reference/split_vcf.html">split_vcf()</a></code> gives a message when a VCF has SBSs at adjacent positions and no DBS row, with the number of such pairs. In six VCFs of one set of colorectal cancer genomes, 2,734 pairs of SBSs are at adjacent positions and not one row is a DBS. Two SBSs at adjacent positions can also be two separate mutations, so the message is a hint to look at the caller, not a count of doublets.</p>
 </div>
 <div class="section level3">
 <h3 id="id_2-multi-allelic-sites-alt--gt-style">2. Multi-allelic sites: <code>ALT = "G,T"</code> style<a class="anchor" aria-label="anchor" href="#id_2-multi-allelic-sites-alt--gt-style"></a>
 </h3>
-<p>A site with two or more alternative alleles can be written as one VCF row with comma-separated alleles in <code>ALT</code> (<code>A → G,T</code>), or as one row per allele at the same <code>(CHROM, POS)</code>, which is what <code>bcftools norm -m -</code> produces. The two forms describe the same calls, and mSigSpectra counts every allele in both, so they give the same catalogs:</p>
+<p>A site with two or more alternative alleles can be written as one VCF row with comma-separated alleles in <code>ALT</code> (<code>A → G,T</code>), or as one row per allele at the same <code>(CHROM, POS)</code>, which is what <code>bcftools norm -m -</code> produces. The two forms describe the same calls, and mSigSpectra counts every allele in both, so they give the same spectra:</p>
 <ul>
 <li>
 <strong>One row with several alleles.</strong> <code><a href="reference/split_vcf.html">split_vcf()</a></code> and <code><a href="reference/check_and_remove_discarded_variants.html">check_and_remove_discarded_variants()</a></code> split the row into one row per allele, with a message, and each allele is then classified on its own. The other columns are copied to each new row unchanged, so a per-allele field in <code>INFO</code> still lists all the alleles. An allele that is not a nucleotide sequence, such as <code>*</code>, is discarded with a recorded reason.</li>
 <li>
 <strong>Several rows at one position</strong> are all kept and counted. A variant is identified by <code>CHROM</code>, <code>POS</code>, <code>REF</code> and <code>ALT</code>, and only rows that agree on all four are counted once.</li>
 </ul>
-<p>This applies to substitutions and to indels. Two indels at one position are rare but real: an insertion and a deletion in one repeat tract are both written at the base before the tract. See the section “Two variants at one position” in <code><a href="reference/vcf_to_id_catalog.html">?vcf_to_id_catalog</a></code>.</p>
+<p>Each allele of a split row is rewritten as it would be on a row of its own. A row with several alleles has one <code>REF</code>, long enough for its longest deletion, so a shorter deletion, an insertion or a substitution on the same row ends with bases that it shares with <code>REF</code>. mSigSpectra removes the bases that <code>REF</code> and <code>ALT</code> share at the end, then those they share at the start, and moves <code>POS</code> right by the number removed at the start:</p>
+<table class="table">
+<colgroup>
+<col width="25%">
+<col width="25%">
+<col width="25%">
+<col width="25%">
+</colgroup>
+<thead><tr>
+<th>Row</th>
+<th>Allele</th>
+<th>Rewritten as</th>
+<th>What it is</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>
+<code>REF = "TGA"</code>, <code>ALT = "TA,T"</code>
+</td>
+<td><code>TGA → TA</code></td>
+<td><code>TG → T</code></td>
+<td>deletion of G</td>
+</tr>
+<tr>
+<td></td>
+<td><code>TGA → T</code></td>
+<td><code>TGA → T</code></td>
+<td>deletion of GA</td>
+</tr>
+<tr>
+<td>
+<code>REF = "GA"</code>, <code>ALT = "G,TA"</code>
+</td>
+<td><code>GA → G</code></td>
+<td><code>GA → G</code></td>
+<td>deletion of A</td>
+</tr>
+<tr>
+<td></td>
+<td><code>GA → TA</code></td>
+<td><code>G → T</code></td>
+<td>single base substitution, not a doublet</td>
+</tr>
+</tbody>
+</table>
+<p>Without this, <code><a href="reference/annotate_id_vcf.html">annotate_id_vcf()</a></code> would reject <code>TGA → TA</code>, which is not a plain deletion as written.</p>
+<p>A row that lists one allele can be written with shared bases too. Platypus, for example, writes the deletion of one A as <code>REF = "CAA"</code>, <code>ALT = "CA"</code>. Such a row is rewritten in the same way, with a message, when that makes it a single base substitution, a doublet substitution or a plain indel:</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr>
+<th>Row</th>
+<th>Rewritten as</th>
+<th>What it is</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><code>CAA → CA</code></td>
+<td><code>CA → C</code></td>
+<td>deletion of A</td>
+</tr>
+<tr>
+<td><code>ATCT → ATT</code></td>
+<td>
+<code>TC → T</code>, one position to the right</td>
+<td>deletion of C</td>
+</tr>
+<tr>
+<td><code>TA → TT</code></td>
+<td>
+<code>A → T</code>, one position to the right</td>
+<td>single base substitution</td>
+</tr>
+<tr>
+<td><code>ACG → ATTTT</code></td>
+<td>not changed</td>
+<td>deletion and insertion at once</td>
+</tr>
+</tbody>
+</table>
+<p>A row that does not become one of these is left as it was written, and is discarded as described in section 3 below.</p>
+<p>This applies to substitutions and to indels. The cases below are from published data, with GRCh37 positions. The base in square brackets is the base at <code>POS</code>.</p>
+<table style="width:100%;" class="table">
+<colgroup>
+<col width="16%">
+<col width="16%">
+<col width="16%">
+<col width="16%">
+<col width="16%">
+<col width="16%">
+</colgroup>
+<thead><tr>
+<th>Case</th>
+<th>Tumor</th>
+<th>Position</th>
+<th>Sequence</th>
+<th>Rows (<code>REF → ALT</code>)</th>
+<th>Counted as</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Insertion and deletion next to each other</td>
+<td>PD23564a</td>
+<td>1:63691439</td>
+<td><code>CCAGAAAA[G]AAAAAAAAATGGGG</code></td>
+<td>
+<code>G → GA</code> and <code>GA → G</code>
+</td>
+<td>
+<code>INS:T:1:5+</code> and <code>DEL:T:1:5+</code>
+</td>
+</tr>
+<tr>
+<td>Two deletions</td>
+<td>PD23564a</td>
+<td>3:53050172</td>
+<td><code>GGACAAAG[T]GAAAAAAAAAAACAAAA</code></td>
+<td>
+<code>TG → T</code> and <code>TGA → T</code>
+</td>
+<td>
+<code>DEL:C:1:0</code> and <code>DEL:repeats:2:0</code>
+</td>
+</tr>
+<tr>
+<td>Two insertions</td>
+<td>PD10011a, PD13602a, PD8660a2</td>
+<td>7:122618109</td>
+<td><code>TACCTAAT[G]TAAATGATGA</code></td>
+<td>
+<code>G → GC</code> and <code>G → GT</code>
+</td>
+<td>
+<code>INS:C:1:0</code> and <code>INS:T:1:1</code>
+</td>
+</tr>
+<tr>
+<td>Two substitutions</td>
+<td>one PCAWG tumor</td>
+<td>not given</td>
+<td><code>G[C]T</code></td>
+<td>
+<code>C → G</code> and <code>C → A</code>
+</td>
+<td>
+<code>G[C&gt;G]T</code> and <code>G[C&gt;A]T</code>
+</td>
+</tr>
+</tbody>
+</table>
+<p>The first three are from the 560 breast cancer genomes of Nik-Zainal et al. (2016, <a href="https://doi.org/10.1038/nature17676" class="external-link uri">https://doi.org/10.1038/nature17676</a>). An indel in a repeat is written at the base to the left of the repeat, so an insertion into a run of A and a deletion from the same run are both written at the base before the run. The fourth is from the consensus calls of the ICGC/TCGA Pan-Cancer Analysis of Whole Genomes (PCAWG) Consortium (2020, <a href="https://doi.org/10.1038/s41586-020-1969-6" class="external-link uri">https://doi.org/10.1038/s41586-020-1969-6</a>). It is in an immunoglobulin heavy chain gene in a chronic lymphocytic leukemia.</p>
+<p>All of these are rare:</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr>
+<th>Data</th>
+<th>Variants</th>
+<th>Positions with two or more variants</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>560 breast cancer genomes, indels</td>
+<td>369,342</td>
+<td>558 (0.15%): 546 insertion and deletion, 8 two deletions, 4 two insertions</td>
+</tr>
+<tr>
+<td>PCAWG consensus calls, indels, 2,783 tumors</td>
+<td>3,965,248</td>
+<td>7,502 (0.19%): 6,005 insertion and deletion, 1,082 two insertions, 394 two deletions, 21 three indels</td>
+</tr>
+<tr>
+<td>PCAWG consensus calls, substitutions, 2,709 tumors</td>
+<td>45,179,461</td>
+<td>10</td>
+</tr>
+</tbody>
+</table>
+<p>Those two data sets write one row per allele and have no row with several alleles. The whole genome sequences of metastatic tumors of the Hartwig Medical Foundation (Priestley et al. 2019, <a href="https://doi.org/10.1038/s41586-019-1689-y" class="external-link uri">https://doi.org/10.1038/s41586-019-1689-y</a>) do the opposite. In 300 of those tumors, 714 of 11,264,425 rows listed two or three alleles (564 rows of indels and 150 rows of substitutions), and none of the tumors had two indel rows at one position.</p>
+<p>mSigSpectra cannot tell whether two variants at one position are two alleles in the tumor or one event that the variant caller reported twice. It counts what the caller reported. The two insertions at 7:122618109, which three tumors share, show why the rows alone do not settle this. See the sections “Two variants at one position” and “Several ALT alleles on one row” in <code><a href="reference/vcf_to_id_catalog.html">?vcf_to_id_catalog</a></code>, and “Two substitutions at one position” in <code><a href="reference/vcf_to_sbs_catalog.html">?vcf_to_sbs_catalog</a></code>.</p>
 <p>Before version 0.1.4 a row with several alleles was discarded, two indel rows with the same <code>CHROM</code>, <code>POS</code> and <code>REF</code> were both discarded, and of two indel rows with the same <code>CHROM</code> and <code>POS</code> but different <code>REF</code> only the first was counted.</p>
 </div>
 <div class="section level3">
@@ -190,25 +382,182 @@
 <p>A complex change like <code>REF = "AG"</code>, <code>ALT = "TC"</code> (two-base substitution where neither base matches) can equally well be represented as two adjacent SBSs (<code>A → T</code> and <code>G → C</code>), or as a single DBS, or as one deletion plus one insertion. There is <strong>no community standard.</strong> mSigSpectra:</p>
 <ul>
 <li>
-<strong><code>REF[1] != ALT[1]</code> and lengths differ</strong> — discarded by <code><a href="reference/check_and_remove_discarded_variants.html">check_and_remove_discarded_variants()</a></code> as “Complex indel”; left in place by the bare <code><a href="reference/read_vcf.html">read_vcf()</a></code> + <code><a href="reference/split_vcf.html">split_vcf()</a></code> path (where <code>nchar(REF) != nchar(ALT)</code> flags it as ID even though it does not conform to the ICAMS / COSMIC indel convention of a shared first base).</li>
+<strong><code>REF[1] != ALT[1]</code> and lengths differ</strong>, like <code>AG → T</code>. Discarded by <code><a href="reference/check_and_remove_discarded_variants.html">check_and_remove_discarded_variants()</a></code> as “Complex indel”. The bare <code><a href="reference/read_vcf.html">read_vcf()</a></code> + <code><a href="reference/split_vcf.html">split_vcf()</a></code> path leaves it in place, where <code>nchar(REF) != nchar(ALT)</code> flags it as ID even though it does not conform to the ICAMS / COSMIC indel convention of a shared first base. <code><a href="reference/annotate_id_vcf.html">annotate_id_vcf()</a></code> then discards it.</li>
 <li>
-<strong>3-bp+ same-length substitutions</strong> like <code>ACT → TGA</code> — discarded by <code><a href="reference/check_and_remove_discarded_variants.html">check_and_remove_discarded_variants()</a></code> as “Variant involves three or more nucleotides”; classified into <code>split_vcf()$discarded</code> by the <code><a href="reference/split_vcf.html">split_vcf()</a></code> path. If you have a curated convention for these, apply it before catalog construction.</li>
+<strong><code>REF[1] == ALT[1]</code>, lengths differ, and both alleles have more than one base</strong>, like <code>ACG → ATTTT</code>. This is a deletion and an insertion at once. <code><a href="reference/annotate_id_vcf.html">annotate_id_vcf()</a></code> discards it as “Complex indel: shorter allele has more than one base”. Before version 0.1.4 the recorded reason said that <code>REF</code> did not match the reference genome, although it did. A plain indel that is only written with extra shared bases, like <code>CAA → CA</code>, is not discarded. It is rewritten in its shortest form first.</li>
+<li>
+<strong>3-bp+ same-length substitutions</strong> like <code>ACT → TGA</code>. Discarded by <code><a href="reference/check_and_remove_discarded_variants.html">check_and_remove_discarded_variants()</a></code> as “Variant involves three or more nucleotides”, and classified into <code>split_vcf()$discarded</code> by the <code><a href="reference/split_vcf.html">split_vcf()</a></code> path. If you have a curated convention for these, apply it before spectrum construction.</li>
 </ul>
+<p>Complex indels are therefore not counted in a spectrum. The <code>Complex</code> row of an ID89 spectrum and the five <code>Complex</code> rows of an ID476 spectrum are always 0. A 0 in one of these rows does not mean that the tumor has no complex indel. To count complex indels, tally the rows of <code>discarded.variants</code> whose <code>discarded.reason</code> starts with <code>Complex indel</code>.</p>
 </div>
 <div class="section level3">
 <h3 id="id_4-invalid-dbss-sharing-a-base">4. Invalid DBSs sharing a base<a class="anchor" aria-label="anchor" href="#id_4-invalid-dbss-sharing-a-base"></a>
 </h3>
-<p>Some callers emit <code>REF = "TA"</code>, <code>ALT = "TT"</code> (the <code>T</code> at position 1 is unchanged). These are degenerate DBSs — really single-base substitutions in disguise. <code><a href="reference/check_and_remove_discarded_variants.html">check_and_remove_discarded_variants()</a></code> discards them as “Wrong DBS variant”; <code><a href="reference/split_vcf.html">split_vcf()</a></code> will classify them as DBS unless you filter first.</p>
+<p>Some callers emit <code>REF = "TA"</code>, <code>ALT = "TT"</code> (the <code>T</code> at position 1 is unchanged). This is a single base substitution written with one extra base. <code><a href="reference/split_vcf.html">split_vcf()</a></code> and <code><a href="reference/check_and_remove_discarded_variants.html">check_and_remove_discarded_variants()</a></code> rewrite it as <code>A → T</code> one position to the right, and it is counted as an SBS. Before version 0.1.4 <code><a href="reference/check_and_remove_discarded_variants.html">check_and_remove_discarded_variants()</a></code> discarded it as “Wrong DBS variant”, and <code><a href="reference/split_vcf.html">split_vcf()</a></code> without that step classified it as a DBS.</p>
 </div>
 <div class="section level3">
 <h3 id="id_5-ambiguous-reference-bases">5. Ambiguous reference bases<a class="anchor" aria-label="anchor" href="#id_5-ambiguous-reference-bases"></a>
 </h3>
-<p>Variants with non-<code>{A,C,G,T}</code> REF bases (e.g. <code>N</code>) cannot be canonicalized. <code><a href="reference/check_and_remove_discarded_variants.html">check_and_remove_discarded_variants()</a></code> removes them; <code>vcf_to_catalog()</code> ultimately drops them when the pentanucleotide context contains <code>N</code> and warns.</p>
+<p>Variants with non-<code>{A,C,G,T}</code> REF bases (e.g. <code>N</code>) cannot be canonicalized. <code><a href="reference/check_and_remove_discarded_variants.html">check_and_remove_discarded_variants()</a></code> removes them. <code><a href="reference/vcf_to_sbs_catalog.html">vcf_to_sbs_catalog()</a></code> drops a substitution whose pentanucleotide context contains <code>N</code>, and <code><a href="reference/vcf_to_dbs_catalog.html">vcf_to_dbs_catalog()</a></code> drops a doublet whose tetranucleotide context contains <code>N</code>. Each gives a warning.</p>
+<p>An indel whose inserted or deleted bases include an undetermined base, such as <code>REF = "A"</code>, <code>ALT = "AN"</code> or <code>ALT = "ANN"</code>, is not annotated. <code><a href="reference/annotate_id_vcf.html">annotate_id_vcf()</a></code> returns it in <code>discarded.variants</code> with the reason “Inserted or deleted sequence has a base other than A, C, G or T”, because its repeat count and its microhomology cannot be determined.</p>
+<p>A single-base indel next to an <code>N</code> in the reference genome is different. It is counted in the ID83 spectrum and left out of the ID89 and ID476 spectra, which use the neighboring bases, so the three totals of one tumor can differ by such indels. See the section “When the three schemes count different indels” in <code><a href="reference/vcf_to_id_catalog.html">?vcf_to_id_catalog</a></code>.</p>
 </div>
 <div class="section level3">
 <h3 id="id_6-filter-conventions-vary-by-caller">6. FILTER conventions vary by caller<a class="anchor" aria-label="anchor" href="#id_6-filter-conventions-vary-by-caller"></a>
 </h3>
-<p>The default <code>read_vcf(filter = TRUE)</code> keeps rows where <code>FILTER</code> is in <code>{"PASS", ".", ""}</code> — the union of common caller defaults. <strong>This is not bit-exact compatible with any single caller</strong> — Strelka and Mutect keep only <code>"PASS"</code>, Freebayes uses <code>"."</code>. If you need parity with one specific caller, pass <code>filter = "PASS"</code> (or your caller’s exact status string) explicitly.</p>
+<p>The default <code>read_vcf(filter = TRUE)</code> keeps rows where <code>FILTER</code> is in <code>{"PASS", ".", ""}</code>, the union of common caller defaults. <strong>This is not bit-exact compatible with any single caller.</strong> Strelka and Mutect keep only <code>"PASS"</code>, and Freebayes uses <code>"."</code>. If you need parity with one specific caller, pass <code>filter = "PASS"</code> (or your caller’s exact status string) explicitly.</p>
+</div>
+<div class="section level3">
+<h3 id="id_7-chromosome-names">7. Chromosome names<a class="anchor" aria-label="anchor" href="#id_7-chromosome-names"></a>
+</h3>
+<p><strong>Two tests decide which rows are annotated.</strong> <code><a href="reference/annotate_id_vcf.html">annotate_id_vcf()</a></code> and <code><a href="reference/annotate_sbs_or_dbs_vcf.html">annotate_sbs_or_dbs_vcf()</a></code> compare the chromosome of each row with the reference genome and with the transcript table:</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr>
+<th>Test</th>
+<th>A row that fails it</th>
+<th>Argument and its default</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Is the chromosome a sequence of the reference genome?</td>
+<td>stops the function, or is removed with <code>"drop"</code>
+</td>
+<td><code>not_in_genome = "stop"</code></td>
+</tr>
+<tr>
+<td>Is the chromosome in the transcript table?</td>
+<td>is removed, or stops the function with <code>"stop"</code>
+</td>
+<td><code>not_in_transcripts = "drop"</code></td>
+</tr>
+</tbody>
+</table>
+<p>The transcript tables of the package have the autosomes, X and Y. So for <code>"GRCh37"</code>, <code>"GRCh38"</code> and <code>"GRCm38"</code> the second test removes all of these:</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr>
+<th><code>CHROM</code></th>
+<th>What it is</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>
+<code>MT</code>, <code>chrM</code>
+</td>
+<td>mitochondrial chromosome</td>
+</tr>
+<tr>
+<td>
+<code>GL000220.1</code>, <code>chrUn_KI270742v1</code>
+</td>
+<td>unplaced sequence</td>
+</tr>
+<tr>
+<td><code>chr1_KI270706v1_random</code></td>
+<td>unlocalized sequence</td>
+</tr>
+<tr>
+<td>
+<code>chr1_KI270762v1_alt</code>, <code>chr1_KN196472v1_fix</code>
+</td>
+<td>alternate and fix sequences of GRCh38</td>
+</tr>
+<tr>
+<td>
+<code>NC_007605</code>, <code>hs37d5</code>
+</td>
+<td>Epstein-Barr virus sequence and decoy sequence of <code>BSgenome.Hsapiens.1000genomes.hs37d5</code>
+</td>
+</tr>
+</tbody>
+</table>
+<p>The removed rows are returned in <code>discarded.variants</code> with the reason <code>Chromosome is not in the transcript table</code>.</p>
+<p>The first test stops the function for a chromosome that the genome does not have, because that usually means that the wrong genome was given or that the names are written in another form. Set <code>not_in_genome = "drop"</code> for a VCF with rows on sequences that the genome package lacks, such as <code>chrEBV</code> or the HLA sequences of some GRCh38 alignments. Those rows are then returned in <code>discarded.variants</code> with the reason <code>Chromosome is not in the reference genome</code>. Even with <code>"drop"</code> the function stops when the genome has none of the chromosomes of the VCF.</p>
+<p><strong>A genome without a transcript table.</strong> The package has a transcript table for three genome packages: <code>BSgenome.Hsapiens.1000genomes.hs37d5</code>, <code>BSgenome.Hsapiens.UCSC.hg38</code> and <code>BSgenome.Mmusculus.UCSC.mm10</code>. For a BSgenome object of another package there is none, unless you pass one in <code>trans_ranges</code>. Only the first test is then made. Variants on every sequence of the genome are annotated, the mitochondrial chromosome included, and a message says so. Remove rows from the VCF beforehand to leave sequences out.</p>
+<p>Before version 0.1.4 the rows to remove were found with a list of name patterns, such as <code>M</code> and <code>GL</code>. <code><a href="reference/annotate_sbs_or_dbs_vcf.html">annotate_sbs_or_dbs_vcf()</a></code> did not remove such rows and stopped with an error when the VCF had one, and both annotators stopped with an error for a row on <code>NC_007605</code> or <code>hs37d5</code>. <code><a href="reference/check_and_remove_discarded_variants.html">check_and_remove_discarded_variants()</a></code>, which is not given a reference genome, still uses the name patterns.</p>
+<p><strong>A chromosome name does not have to be written as the genome writes it.</strong> The annotators match each name of the VCF to a sequence of the reference genome as follows, and return <code>CHROM</code> as it was given:</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr>
+<th>In the VCF</th>
+<th>Matches in the genome</th>
+<th>When</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>
+<code>1</code>, <code>chr1</code>
+</td>
+<td>
+<code>1</code> or <code>chr1</code>, whichever the genome has</td>
+<td>always</td>
+</tr>
+<tr>
+<td>
+<code>23</code>, <code>chr23</code>
+</td>
+<td>
+<code>X</code> or <code>chrX</code>
+</td>
+<td>human genome</td>
+</tr>
+<tr>
+<td>
+<code>24</code>, <code>chr24</code>
+</td>
+<td>
+<code>Y</code> or <code>chrY</code>
+</td>
+<td>human genome</td>
+</tr>
+<tr>
+<td>
+<code>20</code>, <code>chr20</code>
+</td>
+<td>
+<code>X</code> or <code>chrX</code>
+</td>
+<td>mouse genome</td>
+</tr>
+<tr>
+<td>
+<code>21</code>, <code>chr21</code>
+</td>
+<td>
+<code>Y</code> or <code>chrY</code>
+</td>
+<td>mouse genome</td>
+</tr>
+<tr>
+<td>
+<code>M</code>, <code>MT</code>, <code>chrM</code>, <code>chrMT</code>
+</td>
+<td>the mitochondrial sequence, under the name that the genome has for it</td>
+<td>always</td>
+</tr>
+</tbody>
+</table>
+<p>An exact match is tried first, so <code>20</code> is chromosome 20 for a human genome and X only for a mouse genome. The match is case sensitive. Three things are not handled:</p>
+<ul>
+<li>A VCF that mixes names with and without the prefix, such as <code>chr1</code> and <code>2</code>, stops with an error saying that the naming of chromosomes in the VCF is not consistent.</li>
+<li>A VCF that has two names of one chromosome, such as <code>23</code> and <code>X</code>, stops with an error.</li>
+<li>A prefix that is not lowercase, such as <code>Chr1</code> or <code>CHR1</code>, is not matched. The first test treats such a name as a chromosome that the genome does not have. Rename the chromosomes first.</li>
+</ul>
+<p><strong>The lower-level functions do not remove rows.</strong> <code><a href="reference/add_seq_context.html">add_seq_context()</a></code> and <code><a href="reference/add_transcript_strand.html">add_transcript_strand()</a></code> are the steps that the annotators call after the two tests. Called on their own, they stop with an error where an annotator would remove a row: <code><a href="reference/add_seq_context.html">add_seq_context()</a></code> for a chromosome that the genome does not have and for a position at the end of a chromosome, and <code><a href="reference/add_transcript_strand.html">add_transcript_strand()</a></code> for a chromosome that the transcript table does not have, such as <code>MT</code>. <code><a href="reference/add_seq_context.html">add_seq_context()</a></code> gives a mitochondrial row its sequence context like the others. <code><a href="reference/justify_id_vcf.html">justify_id_vcf()</a></code> makes the two tests itself and has the same two arguments.</p>
+<p><strong>An indel at the very end of a chromosome is not annotated.</strong> <code><a href="reference/annotate_id_vcf.html">annotate_id_vcf()</a></code> reads the reference sequence on both sides of an indel, 20 times the length of the indel and 21 bases at least. When that window runs past the first or last base of the chromosome, the indel is returned in <code>discarded.variants</code> with the reason <code>Sequence context extends beyond the end of the chromosome</code>. In GRCh37 this can happen at the end of chromosome 17, which has no run of <code>N</code> there.</p>
+<p><code><a href="reference/annotate_sbs_or_dbs_vcf.html">annotate_sbs_or_dbs_vcf()</a></code> does the same for a substitution within <code>seq_context_width</code> bases (10 unless changed) of the first or last base of its chromosome. Before version 0.1.4 such a row stopped the function with an error.</p>
 </div>
 <div class="section level3">
 <h3 id="suggested-defensive-pipeline">Suggested defensive pipeline<a class="anchor" aria-label="anchor" href="#suggested-defensive-pipeline"></a>
@@ -218,20 +567,18 @@
 <span><span class="va">clean</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/check_and_remove_discarded_variants.html">check_and_remove_discarded_variants</a></span><span class="op">(</span><span class="va">vcf</span>, name_of_vcf <span class="op">=</span> <span class="va">file</span><span class="op">)</span></span>
 <span><span class="va">parts</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/split_vcf.html">split_vcf</a></span><span class="op">(</span><span class="va">clean</span><span class="op">$</span><span class="va">df</span>, name_of_vcf <span class="op">=</span> <span class="va">file</span><span class="op">)</span></span>
 <span><span class="co"># Inspect clean$discarded.variants and parts$discarded for anything you</span></span>
-<span><span class="co"># want to recover or re-encode before the annotate / catalog step.</span></span></code></pre></div>
+<span><span class="co"># want to recover or re-encode before the annotate / spectrum step.</span></span></code></pre></div>
 </div>
 </div>
 <div class="section level2">
 <h2 id="status">Status<a class="anchor" aria-label="anchor" href="#status"></a>
 </h2>
 <ul>
-<li>Version 0.0.1.</li>
 <li>
 <code>R CMD check</code>: 0 errors, 0 warnings.</li>
-<li>235 testthat assertions across 13 test files.</li>
-<li>SBS96 catalog construction is bit-exact against ICAMS for Mutect VCFs; diverges from ICAMS’s Strelka path by the documented no-adjacency-merge design choice.</li>
-<li>DBS catalog construction passes structural / shape tests; full numeric parity vs ICAMS not yet verified (planned).</li>
-<li>ID83 / ID89 / ID476 catalogs are wired through end-to-end on real Strelka ID VCFs.</li>
+<li>SBS96 spectrum construction is bit-exact against ICAMS for Mutect VCFs. It diverges from ICAMS’s Strelka path by the documented no-adjacency-merge design choice.</li>
+<li>DBS spectrum construction passes structural / shape tests. Full numeric parity vs ICAMS is not yet verified (planned).</li>
+<li>ID83 / ID89 / ID476 spectra are wired through end-to-end on real Strelka ID VCFs.</li>
 <li>
 <code><a href="reference/transform_catalog.html">transform_catalog()</a></code> (counts ↔︎ density) and <code><a href="reference/collapse_catalog.html">collapse_catalog()</a></code> (SBS1536 → SBS96, SBS192 → SBS96, DBS144 → DBS78) implemented.</li>
 <li>

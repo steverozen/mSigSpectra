@@ -16,9 +16,10 @@ add_dna_region(vcf)
 
 - vcf:
 
-  A `data.frame` / `data.table` annotated by
+  A `data.frame`, a `data.table` or a tibble annotated by
   [`add_transcript_strand()`](https://steverozen.github.io/mSigSpectra/reference/add_transcript_strand.md),
-  so that it has a `trans.strand` column.
+  so that it has a `trans.strand` column. It is converted to a
+  `data.table`, and the table of the caller is not changed.
 
 ## Value
 

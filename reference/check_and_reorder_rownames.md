@@ -1,6 +1,6 @@
-# Reorder catalog rows to the canonical order for its type
+# Reorder spectrum rows to the canonical order for its type
 
-Reorder catalog rows to the canonical order for its type
+Reorder spectrum rows to the canonical order for its type
 
 ## Usage
 
@@ -16,7 +16,7 @@ check_and_reorder_rownames(x, type)
 
 - type:
 
-  Catalog type (e.g. `"SBS96"`).
+  Spectrum type (e.g. `"SBS96"`).
 
 ## Value
 

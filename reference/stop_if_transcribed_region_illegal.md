@@ -1,6 +1,6 @@
-# Validate a `region` argument for catalog types that require transcript strand
+# Validate a `region` argument for spectrum types that need transcript strand
 
-SBS192, DBS144 and similar stranded catalogs cannot be built from
+SBS192, DBS144 and similar stranded spectra cannot be built from
 `region = "genome"`, since variants outside transcripts have no strand.
 
 ## Usage
@@ -18,4 +18,4 @@ stop_if_transcribed_region_illegal(region)
 ## Value
 
 `NULL`, invisibly. Called for its side effect of raising an error when
-`region` is not legal for a stranded catalog.
+`region` is not legal for a stranded spectrum.

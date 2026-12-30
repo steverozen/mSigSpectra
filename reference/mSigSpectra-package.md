@@ -7,10 +7,10 @@ and in both counts and density representations.
 
 ## Details
 
-Catalogs are plain numeric matrices (rows = mutation categories, columns
+Spectra are plain numeric matrices (rows = mutation categories, columns
 = samples) carrying attributes `type`, `ref_genome`, `region`,
 `counts_or_density`, and optionally `abundance`. mSigSpectra
-deliberately does not use S3 classes or method dispatch on catalogs;
+deliberately does not use S3 classes or method dispatch on spectra;
 behavior is selected by explicit `attr(x, "type")` checks inside regular
 functions.
 

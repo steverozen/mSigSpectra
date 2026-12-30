@@ -1,4 +1,4 @@
-# Convert an annotated indel VCF to a Koh 476-category catalog
+# Convert an annotated indel VCF to a Koh 476-category spectrum
 
 Take an annotated indel VCF data frame (with columns `Koh_476` and `R`
 as produced by indel classification functions) and produce a
@@ -21,7 +21,8 @@ annot_vcf_to_476_catalog(
 
 - annot_vcf:
 
-  A data frame with at least columns `CHROM`, `POS`, `ALT`, `Koh_476`,
+  A `data.frame`, a `data.table` or a tibble (the table of the caller is
+  not changed) with at least columns `CHROM`, `POS`, `ALT`, `Koh_476`,
   and `R` (repeat count). `REF` is used to tell variants apart when it
   is present. If `FILTER_PASS` is `TRUE`, a `FILTER` column is also
   required.
@@ -50,6 +51,16 @@ annot_vcf_to_476_catalog(
 - clip_le_9:
 
   Only keep variants with "R" \<= 9, to approximate PCAWG indel calling.
+  `R` is the column of that name in the annotated VCF, the number of
+  copies of the shortest repeat unit. The row names are the same for
+  both values. With `TRUE`, a row whose repeat count is open-ended, such
+  as `Del(C):R(6,)` or `DEL:C:1:5+`, therefore holds only the indels in
+  repeats of up to 9 units. A few other rows lose indels too, mostly in
+  the COSMIC_83 scheme, whose row names count copies of the whole
+  deleted or inserted sequence: a deletion of `AA` from a run of ten
+  `A`s is in the row `DEL:repeats:2:4` and has `R = 10`. The spectrum
+  does not record which value was used, so it is up to the user to keep
+  track of it, and of other clipping applied to the VCF beforehand.
 
 ## Value
 
@@ -57,7 +68,7 @@ A single-column data frame with 476 rows (one per Koh category) and
 integer mutation counts. Row names are the Koh 476 category strings; the
 column name is `sample_id`.
 
-Two attributes record what the catalog excluded: `n_uncategorized`, the
+Two attributes record what the spectrum excluded: `n_uncategorized`, the
 number of variants dropped because the categorizer could not classify
 them, and `uncategorized_types`, the distinct sentinel class strings
 they carried, such as `"Context_too_short"`. Both are set on every

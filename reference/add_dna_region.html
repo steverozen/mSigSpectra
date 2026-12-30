@@ -57,8 +57,10 @@ transcript, that is, if <code>trans.strand</code> is <code>"+"</code> or <code>"
 
 
 <dl><dt id="arg-vcf">vcf<a class="anchor" aria-label="anchor" href="#arg-vcf"></a></dt>
-<dd><p>A <code>data.frame</code> / <code>data.table</code> annotated by
-<code><a href="add_transcript_strand.html">add_transcript_strand()</a></code>, so that it has a <code>trans.strand</code> column.</p></dd>
+<dd><p>A <code>data.frame</code>, a <code>data.table</code> or a tibble annotated by
+<code><a href="add_transcript_strand.html">add_transcript_strand()</a></code>, so that it has a <code>trans.strand</code> column. It
+is converted to a <code>data.table</code>, and the table of the caller is not
+changed.</p></dd>
 
 </dl></div>
     <div class="section level2">

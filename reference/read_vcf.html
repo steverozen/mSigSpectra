@@ -61,7 +61,7 @@ or more sample columns), with <code>#CHROM</code> renamed to <code>CHROM</code>.
 
 
 <dt id="arg-filter">filter<a class="anchor" aria-label="anchor" href="#arg-filter"></a></dt>
-<dd><p>Controls which rows are kept based on the <code>FILTER</code> column:</p><ul><li><p><code>TRUE</code> (default): keep rows where <code>FILTER %in% c("PASS", ".", "")</code> —
+<dd><p>Controls which rows are kept based on the <code>FILTER</code> column:</p><ul><li><p><code>TRUE</code>: keep rows where <code>FILTER %in% c("PASS", ".", "")</code>,
 the union of passing values across common callers.</p></li>
 <li><p><code>FALSE</code> or <code>NULL</code>: keep all rows.</p></li>
 <li><p>A character vector: keep rows where <code>FILTER %in% filter</code>.

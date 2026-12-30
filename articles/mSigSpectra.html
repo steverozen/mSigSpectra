@@ -60,12 +60,12 @@
     
     
 <p>This vignette walks through the four-step
-<strong>mSigSpectra</strong> pipeline — <code>read_vcf</code> →
+<strong>mSigSpectra</strong> pipeline (<code>read_vcf</code> →
 <code>split_vcf</code> → <code>annotate_sbs_or_dbs_vcf</code> /
 <code>annotate_id_vcf</code> → <code>vcf_to_sbs_catalog</code> /
-<code>vcf_to_dbs_catalog</code> / <code>vcf_to_id_catalog</code> — using
+<code>vcf_to_dbs_catalog</code> / <code>vcf_to_id_catalog</code>), using
 a real Strelka VCF that ships with the package. It then plots each
-catalog with <a href="https://github.com/steverozen/mSigPlot" class="external-link"><code>mSigPlot</code></a>.</p>
+spectrum with <a href="https://github.com/steverozen/mSigPlot" class="external-link"><code>mSigPlot</code></a>.</p>
 <p>If you do not have the BSgenome package or <code>mSigPlot</code>
 installed, the chunks below will be skipped at render time. To
 install:</p>
@@ -130,11 +130,15 @@ whatever columns the VCF body contains. We pass
 <p><code><a href="../reference/split_vcf.html">split_vcf()</a></code> partitions rows by
 <code>REF</code>/<code>ALT</code> length alone. For a “pure SBS” VCF you
 would expect everything in <code>$SBS</code>, but Strelka’s SBS caller
-can emit adjacent SBS pairs that the indel caller does not see;
+can emit adjacent SBS pairs that the indel caller does not see.
 mSigSpectra <strong>does not</strong> merge them into DBSs (see
-“Gotchas” in the README) — they stay as SBSs.</p>
+“Gotchas” in the README), so they stay as SBSs. When a VCF has SBSs at
+adjacent positions and no DBS row, as this one does,
+<code><a href="../reference/split_vcf.html">split_vcf()</a></code> gives a message with the number of such
+pairs.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sbs_split</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/split_vcf.html">split_vcf</a></span><span class="op">(</span><span class="va">sbs_vcf</span>, name_of_vcf <span class="op">=</span> <span class="st">"Strelka.SBS.GRCh37.s1"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; In VCF "Strelka.SBS.GRCh37.s1" 18 pair(s) of single base substitutions are at adjacent positions and there are no doublet substitution rows. If the variant caller writes a doublet as two single base substitutions, each is counted as two single base substitutions and the doublet spectrum is empty. split_vcf() does not merge them. See ?split_vcf.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">sbs_split</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"SBS"</span>, <span class="st">"DBS"</span>, <span class="st">"ID"</span><span class="op">)</span><span class="op">]</span>, <span class="va">nrow</span><span class="op">)</span></span>
 <span><span class="co">#&gt; SBS DBS  ID </span></span>
 <span><span class="co">#&gt; 798   0   0</span></span></code></pre></div>
@@ -145,7 +149,7 @@ mSigSpectra <strong>does not</strong> merge them into DBSs (see
 <p><code><a href="../reference/annotate_sbs_or_dbs_vcf.html">annotate_sbs_or_dbs_vcf()</a></code> adds:</p>
 <ul>
 <li>
-<code>seq.&lt;N&gt;bases</code> — the flanking sequence context
+<code>seq.&lt;N&gt;bases</code>: the flanking sequence context
 (default <code>seq.21bases</code>).</li>
 <li>For ref genomes with a shipped transcript-ranges table (GRCh37 /
 GRCh38 / GRCm38), the transcript-strand columns
@@ -169,9 +173,10 @@ DBS).</p>
 the annotated table can have more rows than the input. Each row has the
 strand of its own transcript, so a variant with <code>bothstrand</code>
 TRUE has rows with both <code>"+"</code> and <code>"-"</code>. The
-catalog builders below remove these duplicate rows before counting. If
-you count variants yourself, count unique <code>CHROM</code>,
-<code>POS</code>, <code>REF</code> and <code>ALT</code>.</p>
+functions that build spectra below remove these duplicate rows before
+counting. If you count variants yourself, count unique
+<code>CHROM</code>, <code>POS</code>, <code>REF</code> and
+<code>ALT</code>.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>rows <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">sbs_ann</span><span class="op">)</span>,</span>
 <span>  variants <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">sbs_ann</span>, by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CHROM"</span>, <span class="st">"POS"</span>, <span class="st">"REF"</span>, <span class="st">"ALT"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
@@ -179,9 +184,9 @@ you count variants yourself, count unique <code>CHROM</code>,
 <span><span class="co">#&gt;      806      798</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="build-sbs-catalogs">6. Build SBS catalogs<a class="anchor" aria-label="anchor" href="#build-sbs-catalogs"></a>
+<h2 id="build-sbs-spectra">6. Build SBS spectra<a class="anchor" aria-label="anchor" href="#build-sbs-spectra"></a>
 </h2>
-<p>A catalog is a single-column numeric matrix with attributes (no S3
+<p>A spectrum is a single-column numeric matrix with attributes (no S3
 class). One call per resolution.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cat96</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vcf_to_sbs_catalog.html">vcf_to_sbs_catalog</a></span><span class="op">(</span><span class="va">sbs_ann</span>, type <span class="op">=</span> <span class="st">"SBS96"</span>, ref_genome <span class="op">=</span> <span class="st">"GRCh37"</span>,</span>
@@ -239,20 +244,20 @@ class). One call per resolution.</p>
 <span><span class="co">#&gt; 106058961  53511169  81041806  66773820  85103213  63617716 108282800 108631566</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="plot-sbs-catalogs">7. Plot SBS catalogs<a class="anchor" aria-label="anchor" href="#plot-sbs-catalogs"></a>
+<h2 id="plot-sbs-spectra">7. Plot SBS spectra<a class="anchor" aria-label="anchor" href="#plot-sbs-spectra"></a>
 </h2>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://steverozen.github.io/mSigPlot/reference/bar_plots.html" class="external-link">plot_SBS96</a></span><span class="op">(</span><span class="va">cat96</span>, plot_title <span class="op">=</span> <span class="st">"Strelka.SBS.GRCh37.s1 — SBS96"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://steverozen.github.io/mSigPlot/reference/bar_plots.html" class="external-link">plot_SBS96</a></span><span class="op">(</span><span class="va">cat96</span>, plot_title <span class="op">=</span> <span class="st">"Strelka.SBS.GRCh37.s1: SBS96"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="mSigSpectra_files/figure-html/plot-sbs96-1.png" class="r-plt" alt="" width="100%"></p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://steverozen.github.io/mSigPlot/reference/bar_plots.html" class="external-link">plot_SBS192</a></span><span class="op">(</span><span class="va">cat192</span>, plot_title <span class="op">=</span> <span class="st">"Strelka.SBS.GRCh37.s1 — SBS192 (stranded)"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://steverozen.github.io/mSigPlot/reference/bar_plots.html" class="external-link">plot_SBS192</a></span><span class="op">(</span><span class="va">cat192</span>, plot_title <span class="op">=</span> <span class="st">"Strelka.SBS.GRCh37.s1: SBS192 (stranded)"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="mSigSpectra_files/figure-html/plot-sbs192-1.png" class="r-plt" alt="" width="100%"></p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://steverozen.github.io/mSigPlot/reference/heatmap_plots.html" class="external-link">plot_SBS1536</a></span><span class="op">(</span><span class="va">cat1536</span>, plot_title <span class="op">=</span> <span class="st">"Strelka.SBS.GRCh37.s1 — SBS1536"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://steverozen.github.io/mSigPlot/reference/heatmap_plots.html" class="external-link">plot_SBS1536</a></span><span class="op">(</span><span class="va">cat1536</span>, plot_title <span class="op">=</span> <span class="st">"Strelka.SBS.GRCh37.s1: SBS1536"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="mSigSpectra_files/figure-html/plot-sbs1536-1.png" class="r-plt" alt="" width="100%"></p>
 </div>
 <div class="section level2">
-<h2 id="build-and-plot-id-catalogs">8. Build and plot ID catalogs<a class="anchor" aria-label="anchor" href="#build-and-plot-id-catalogs"></a>
+<h2 id="build-and-plot-id-spectra">8. Build and plot ID spectra<a class="anchor" aria-label="anchor" href="#build-and-plot-id-spectra"></a>
 </h2>
 <p>The Strelka indel VCF goes through <code><a href="../reference/annotate_id_vcf.html">annotate_id_vcf()</a></code>. In
 a repeat or a microhomology, the same indel can be written at several
@@ -281,13 +286,13 @@ Like <code><a href="../reference/annotate_sbs_or_dbs_vcf.html">annotate_sbs_or_d
 <span><span class="va">cat_id476</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vcf_to_id_catalog.html">vcf_to_id_catalog</a></span><span class="op">(</span><span class="va">id_ann</span>, type <span class="op">=</span> <span class="st">"ID476"</span>, ref_genome <span class="op">=</span> <span class="st">"GRCh37"</span>,</span>
 <span>                               region <span class="op">=</span> <span class="st">"genome"</span>, sample_name <span class="op">=</span> <span class="st">"s1"</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://steverozen.github.io/mSigPlot/reference/bar_plots.html" class="external-link">plot_ID83</a></span><span class="op">(</span><span class="va">cat_id83</span>, plot_title <span class="op">=</span> <span class="st">"Strelka.ID.GRCh37.s1 — ID83"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://steverozen.github.io/mSigPlot/reference/bar_plots.html" class="external-link">plot_ID83</a></span><span class="op">(</span><span class="va">cat_id83</span>, plot_title <span class="op">=</span> <span class="st">"Strelka.ID.GRCh37.s1: ID83"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="mSigSpectra_files/figure-html/plot-id83-1.png" class="r-plt" alt="" width="100%"></p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://steverozen.github.io/mSigPlot/reference/bar_plots.html" class="external-link">plot_ID89</a></span><span class="op">(</span><span class="va">cat_id89</span>, plot_title <span class="op">=</span> <span class="st">"Strelka.ID.GRCh37.s1 — ID89"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://steverozen.github.io/mSigPlot/reference/bar_plots.html" class="external-link">plot_ID89</a></span><span class="op">(</span><span class="va">cat_id89</span>, plot_title <span class="op">=</span> <span class="st">"Strelka.ID.GRCh37.s1: ID89"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="mSigSpectra_files/figure-html/plot-id89-1.png" class="r-plt" alt="" width="100%"></p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://steverozen.github.io/mSigPlot/reference/bar_plots.html" class="external-link">plot_ID476</a></span><span class="op">(</span><span class="va">cat_id476</span>, plot_title <span class="op">=</span> <span class="st">"Strelka.ID.GRCh37.s1 — ID476"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://steverozen.github.io/mSigPlot/reference/bar_plots.html" class="external-link">plot_ID476</a></span><span class="op">(</span><span class="va">cat_id476</span>, plot_title <span class="op">=</span> <span class="st">"Strelka.ID.GRCh37.s1: ID476"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="mSigSpectra_files/figure-html/plot-id476-1.png" class="r-plt" alt="" width="100%"></p>
 </div>
 <div class="section level2">
@@ -302,7 +307,7 @@ megabase of context) using the shipped k-mer abundances:</p>
 <span><span class="co">#&gt; [1] "density"</span></span></code></pre></div>
 <div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://steverozen.github.io/mSigPlot/reference/bar_plots.html" class="external-link">plot_SBS96</a></span><span class="op">(</span><span class="va">cat96_density</span>,</span>
-<span>           plot_title <span class="op">=</span> <span class="st">"Strelka.SBS.GRCh37.s1 — SBS96 (density)"</span><span class="op">)</span></span></code></pre></div>
+<span>           plot_title <span class="op">=</span> <span class="st">"Strelka.SBS.GRCh37.s1: SBS96 (density)"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="mSigSpectra_files/figure-html/plot-sbs96-density-1.png" class="r-plt" alt="" width="100%"></p>
 </div>
 <div class="section level2">
@@ -315,7 +320,7 @@ megabase of context) using the shipped k-mer abundances:</p>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="catalog-io">11. Catalog I/O<a class="anchor" aria-label="anchor" href="#catalog-io"></a>
+<h2 id="reading-and-writing-spectra">11. Reading and writing spectra<a class="anchor" aria-label="anchor" href="#reading-and-writing-spectra"></a>
 </h2>
 <p>ICAMS-native CSV is the default and only output format today;
 SigProfiler and COSMIC formats are supported on input.</p>
@@ -331,22 +336,22 @@ SigProfiler and COSMIC formats are supported on input.</p>
 </h2>
 <ul>
 <li>
-<code><a href="../reference/read_vcf.html">?read_vcf</a></code> — the caller-agnostic reader.</li>
+<code><a href="../reference/read_vcf.html">?read_vcf</a></code>: the caller-agnostic reader.</li>
 <li>
-<code><a href="../reference/annotate_sbs_or_dbs_vcf.html">?annotate_sbs_or_dbs_vcf</a></code> — sequence context +
-transcript strand for SBS / DBS.</li>
+<code><a href="../reference/annotate_sbs_or_dbs_vcf.html">?annotate_sbs_or_dbs_vcf</a></code>: sequence context + transcript
+strand for SBS / DBS.</li>
 <li>
-<code><a href="../reference/annotate_id_vcf.html">?annotate_id_vcf</a></code> — indel justification + classification
+<code><a href="../reference/annotate_id_vcf.html">?annotate_id_vcf</a></code>: indel justification + classification
 (COSMIC 83 / Koh 89 / Koh 476) + transcript strand.</li>
 <li>
 <code><a href="../reference/vcf_to_sbs_catalog.html">?vcf_to_sbs_catalog</a></code>, <code><a href="../reference/vcf_to_dbs_catalog.html">?vcf_to_dbs_catalog</a></code>,
-<code><a href="../reference/vcf_to_id_catalog.html">?vcf_to_id_catalog</a></code> — per-variant-type catalog
-builders.</li>
+<code><a href="../reference/vcf_to_id_catalog.html">?vcf_to_id_catalog</a></code>: per-variant-type functions that build
+spectra.</li>
 <li>
-<code><a href="../reference/transform_catalog.html">?transform_catalog</a></code> / <code><a href="../reference/collapse_catalog.html">?collapse_catalog</a></code> —
+<code><a href="../reference/transform_catalog.html">?transform_catalog</a></code> / <code><a href="../reference/collapse_catalog.html">?collapse_catalog</a></code>:
 counts ↔︎ density and finer-to-coarser collapse.</li>
 <li>
-<code><a href="../reference/check_and_remove_discarded_variants.html">?check_and_remove_discarded_variants</a></code> — optional
+<code><a href="../reference/check_and_remove_discarded_variants.html">?check_and_remove_discarded_variants</a></code>: optional
 defensive QC.</li>
 <li>The README’s “Gotchas” section documents the cases this pipeline
 intentionally leaves to the user.</li>

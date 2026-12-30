@@ -63,8 +63,9 @@ Other (e.g. 3+bp substitutions): discarded with a recorded reason.
 
 
 <dl><dt id="arg-vcf">vcf<a class="anchor" aria-label="anchor" href="#arg-vcf"></a></dt>
-<dd><p>A VCF as a data.frame / data.table with at least <code>REF</code> and
-<code>ALT</code> columns.</p></dd>
+<dd><p>A VCF as a <code>data.frame</code>, a <code>data.table</code> or a tibble, with at least
+<code>REF</code> and <code>ALT</code> columns. It is converted to a
+<code>data.table</code>, and the table of the caller is not changed.</p></dd>
 
 
 <dt id="arg-name-of-vcf">name_of_vcf<a class="anchor" aria-label="anchor" href="#arg-name-of-vcf"></a></dt>
@@ -86,15 +87,35 @@ discarded</strong>.</p></li>
 (<code>REF = "G"</code>, <code>ALT = "A,C"</code>), is first split into one row per allele, with
 a message, and each allele is then classified on its own. The result is
 the same as when the alleles are on separate rows. The other columns are
-copied to each new row unchanged. An allele of such a row that is not a
-nucleotide sequence, such as <code>*</code>, is discarded with a recorded reason.
+copied to each new row unchanged. Each allele of a split row is rewritten
+without the bases that it shares with <code>REF</code>, because the row has one
+<code>REF</code> for all its alleles: <code>REF = "GA"</code>, <code>ALT = "G,TA"</code> becomes the
+deletion <code>GA</code> to <code>G</code> and the single base substitution <code>G</code> to <code>T</code>, not a
+doublet substitution <code>GA</code> to <code>TA</code> (see <code><a href="expand_multi_allele_rows.html">expand_multi_allele_rows()</a></code>). An
+allele of such a row that is not a nucleotide sequence, such as <code>*</code>, is
+discarded with a recorded reason.
 Before version 0.1.4 a row with several alleles was treated as an indel,
 because <code>REF</code> and <code>ALT</code> differ in length, and <code><a href="annotate_id_vcf.html">annotate_id_vcf()</a></code> then
 discarded it.</p>
+<p>A row with one allele can also be written with bases that <code>REF</code> and <code>ALT</code>
+share, such as <code>REF = "CAA"</code>, <code>ALT = "CA"</code> or <code>REF = "TA"</code>, <code>ALT = "TT"</code>.
+It is rewritten in the same way, with a message, when that makes it a
+single base substitution, a doublet substitution or a plain indel, and is
+then classified by its shortest form: <code>CA</code> to <code>C</code> is an indel, and <code>A</code> to
+<code>T</code> is an SBS, not a DBS. Before version 0.1.4 <code>TA</code> to <code>TT</code> was classified
+as a DBS.</p>
 <p>This is <strong>caller-agnostic</strong>. In particular, mSigSpectra does <em>not</em>
 merge adjacent SBSs into DBSs based on VAF similarity (which ICAMS did
 via <code>SplitOneVCF</code> for Strelka-style VCFs). Users who want that behavior
 should apply it as a post-processing step with their own VAF column.</p>
+<p>Some variant callers write a doublet substitution as two single base
+substitutions at adjacent positions. Each is then counted as two SBSs,
+and the DBS table is empty. When the VCF has SBSs at adjacent positions
+and no DBS row, <code>split_vcf()</code> gives a message with the number of such
+pairs. It needs the columns <code>CHROM</code> and <code>POS</code> for this, and it does not
+change the rows. Two SBSs at adjacent positions can also be two separate
+mutations, so the message is a hint to look at the caller, not a count
+of doublets.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

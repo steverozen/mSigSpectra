@@ -3,7 +3,7 @@
 Nested list of k-mer counts keyed by
 `BSgenome.Hsapiens.1000genomes.hs37d5` / `BSgenome.Hsapiens.UCSC.hg38` /
 `BSgenome.Mmusculus.UCSC.mm10`, then by `exome` / `transcript` /
-`genome`, then by catalog size as a string (`"78"`, `"96"`, `"136"`,
+`genome`, then by spectrum size as a string (`"78"`, `"96"`, `"136"`,
 `"144"`, `"192"`, `"1536"`). Each leaf value is a named integer vector:
 k-mer → count.
 

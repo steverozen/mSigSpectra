@@ -16,7 +16,9 @@ annotate_id_vcf(
   suppress_discarded_variants_warnings = TRUE,
   explain_indels = 1,
   context_width_multiplier = 20L,
-  add_transcript_ranges = TRUE
+  add_transcript_ranges = TRUE,
+  not_in_genome = c("stop", "drop"),
+  not_in_transcripts = c("drop", "stop")
 )
 ```
 
@@ -24,10 +26,11 @@ annotate_id_vcf(
 
 - vcf:
 
-  An in-memory ID VCF as a `data.frame` / `data.table`. Expects a
-  "context base" to the left of the indel, e.g. `REF = "ACG"`,
-  `ALT = "A"` (deletion of `CG`) or `REF = "A"`, `ALT = "ACC"`
-  (insertion of `CC`).
+  An in-memory ID VCF as a `data.frame`, a `data.table` or a tibble. It
+  is converted to a `data.table`, and the table of the caller is not
+  changed. Expects a "context base" to the left of the indel, e.g.
+  `REF = "ACG"`, `ALT = "A"` (deletion of `CG`) or `REF = "A"`,
+  `ALT = "ACC"` (insertion of `CC`).
 
 - ref_genome:
 
@@ -36,9 +39,11 @@ annotate_id_vcf(
 
 - trans_ranges:
 
-  Optional transcript-ranges `data.table`. If `NULL` and
-  `add_transcript_ranges = TRUE`, the shipped table is used when
-  available for `ref_genome`.
+  Optional transcript-ranges `data.table`. If `NULL`, the shipped table
+  is used when available for `ref_genome`. The table gives the
+  transcript columns when `add_transcript_ranges = TRUE`, and in every
+  case the chromosomes for the second test of the section "Chromosome
+  names".
 
 - name_of_vcf:
 
@@ -65,13 +70,28 @@ annotate_id_vcf(
   If `TRUE`, annotate transcript strand when a transcript-ranges table
   is available.
 
+- not_in_genome:
+
+  What to do with rows whose chromosome is not a sequence of
+  `ref_genome`. `"stop"` stops with an error. `"drop"` removes the rows
+  and returns them in `discarded.variants`. See the section "Chromosome
+  names".
+
+- not_in_transcripts:
+
+  What to do with rows whose chromosome is a sequence of `ref_genome`
+  but is not in the transcript table. `"drop"` removes the rows and
+  returns them in `discarded.variants`. `"stop"` stops with an error.
+  See the section "Chromosome names".
+
 ## Value
 
 A list with:
 
-- `annotated.vcf`: the input VCF with new columns `seq.context`,
-  `seq.context.width`, `pos_shift`, `COSMIC_83`, `Koh_89`, `Koh_476`,
-  and (when transcript ranges are available) the transcript columns of
+- `annotated.vcf`: a `data.table`, the input VCF with new columns
+  `seq.context`, `seq.context.width`, `pos_shift`, `COSMIC_83`,
+  `Koh_89`, `Koh_476`, and (when transcript ranges are available) the
+  transcript columns of
   [`add_transcript_strand()`](https://steverozen.github.io/mSigSpectra/reference/add_transcript_strand.md),
   including `trans.strand` and `bothstrand`. **An indel in more than one
   transcript has one row per transcript**, so `annotated.vcf` can have
@@ -81,8 +101,10 @@ A list with:
   [`add_dna_region()`](https://steverozen.github.io/mSigSpectra/reference/add_dna_region.md)
   on it.
 
-- `discarded.variants`: rows that could not be justified, or `NULL` if
-  none were discarded.
+- `discarded.variants`: a `data.table` of the rows that were not
+  annotated, with the reason in the column `discarded.reason`, or `NULL`
+  if every row was annotated. See the sections "Chromosome names" and
+  "Rows that are not annotated".
 
 ## Details
 
@@ -101,3 +123,127 @@ and `ALT` to match. `pos_shift` is how far `POS` moved, so the original
 position is `POS + pos_shift`. All later steps, including
 transcript-strand annotation and classification, use the left-justified
 `POS`, `REF` and `ALT`.
+
+## Chromosome names
+
+Two tests are made on the chromosome of each row before the row is
+annotated.
+
+1.  **Is the chromosome a sequence of `ref_genome`?** If it is not,
+    `not_in_genome` decides what happens. With `"stop"` the function
+    stops with an error that names the chromosomes. A name that the
+    genome does not have usually means that the wrong genome was given
+    or that the names are written in another form. With `"drop"` the
+    rows are removed. This is for a VCF with rows on sequences that the
+    genome package lacks, such as `chrEBV` or the HLA sequences of some
+    GRCh38 alignments. Even with `"drop"` the function stops when the
+    genome has none of the chromosomes of the VCF.
+
+2.  **Is the chromosome in the transcript table?** If it is not,
+    `not_in_transcripts` decides. With `"drop"` the rows are removed,
+    and with `"stop"` the function stops with an error. The transcript
+    table is `trans_ranges`, or the table of the package for
+    `ref_genome`. The test does not depend on `add_transcript_ranges`.
+
+The transcript tables of the package
+([trans.ranges](https://steverozen.github.io/mSigSpectra/reference/trans.ranges.md))
+have the autosomes, X and Y. So for `"GRCh37"`, `"GRCh38"` and
+`"GRCm38"` the second test removes indels on the mitochondrial
+chromosome, on unplaced, unlocalized, alternate and fix sequences, and
+on the Epstein-Barr virus sequence `NC_007605` and the decoy sequence
+`hs37d5` of `BSgenome.Hsapiens.1000genomes.hs37d5`. The removed rows are
+returned in `discarded.variants` with the reason
+`Chromosome is not in the reference genome` or
+`Chromosome is not in the transcript table`. A warning is given when
+`suppress_discarded_variants_warnings` is `FALSE`.
+
+When there is no transcript table, only the first test is made. This is
+the case for a BSgenome object of a genome package other than the three
+above, unless `trans_ranges` is given. Indels on every sequence of the
+genome are then annotated, the mitochondrial chromosome included, and a
+message says so. Remove rows from the VCF beforehand to leave sequences
+out.
+
+A chromosome name of the VCF does not have to be written as the genome
+writes it. It is matched to a sequence of `ref_genome` as follows, and
+`CHROM` is returned as it was given.
+
+|  |  |  |
+|----|----|----|
+| In the VCF | Matches in the genome | When |
+| `1`, `chr1` | `1` or `chr1`, whichever the genome has | always |
+| `23`, `chr23` | `X` or `chrX` | human genome |
+| `24`, `chr24` | `Y` or `chrY` | human genome |
+| `20`, `chr20` | `X` or `chrX` | mouse genome |
+| `21`, `chr21` | `Y` or `chrY` | mouse genome |
+| `M`, `MT`, `chrM`, `chrMT` | the mitochondrial sequence, under the name that the genome has for it | always |
+
+An exact match is tried first, so `20` is chromosome 20 for a human
+genome and X only for a mouse genome. The match is case sensitive. A
+prefix that is not lowercase, such as `Chr1` or `CHR1`, is not matched,
+and the first test treats such a name as one that the genome does not
+have. Two kinds of VCF stop the function with an error: one that mixes
+names with and without the prefix, such as `chr1` and `2`, and one that
+has two names of one chromosome, such as `23` and `X`.
+
+Before version 0.1.4 the rows to remove were found with a list of name
+patterns, such as `M` and `GL`, and a row on `NC_007605` or `hs37d5`
+stopped the function with an error.
+[`check_and_remove_discarded_variants()`](https://steverozen.github.io/mSigSpectra/reference/check_and_remove_discarded_variants.md),
+which is not given a reference genome, still uses that list.
+
+## Rows that are not annotated
+
+A row that is not a plain insertion or deletion on one of those
+chromosomes is removed and returned in `discarded.variants`, with the
+reason in the column `discarded.reason`. A plain deletion is written
+like `REF = "ACG"`, `ALT = "A"` and a plain insertion like `REF = "A"`,
+`ALT = "ACC"`, so the shorter allele is the one base before the indel.
+The reasons are:
+
+- `Chromosome is not in the reference genome` and
+  `Chromosome is not in the transcript table`, described above.
+
+- `Complex indel`: `REF` and `ALT` differ in length and in their first
+  base, as in `REF = "AG"`, `ALT = "T"`.
+
+- `Complex indel: shorter allele has more than one base`: `REF` and
+  `ALT` share their first base, but both have more than one base, as in
+  `REF = "ACG"`, `ALT = "ATTTT"`. This is a deletion and an insertion at
+  once. A plain indel that is only written with extra shared bases, such
+  as `REF = "CAA"`, `ALT = "CA"`, is not rejected. It is first rewritten
+  in its shortest form, here `REF = "CA"`, `ALT = "C"` (see
+  [`expand_multi_allele_rows()`](https://steverozen.github.io/mSigSpectra/reference/expand_multi_allele_rows.md)).
+
+- `ID variant whose REF alleles do not match the extracted sequence from ref.genome`:
+  `REF` is not what the reference genome has at `POS`. This usually
+  means that the VCF was made with another genome build.
+
+- `Sequence context extends beyond the end of the chromosome`: the indel
+  is so close to the first or last base of its chromosome that the
+  sequence context it needs, 20 times its length on each side and 21
+  bases at least, does not fit.
+
+- `Variant has ambiguous REF base`: the first base of `REF` is not A, C,
+  G or T, for example N.
+
+- `Inserted or deleted sequence has a base other than A, C, G or T`: an
+  inserted or deleted base is undetermined, as in `REF = "A"`,
+  `ALT = "AN"` or `ALT = "ANN"`. The repeat count and the microhomology
+  of such an indel cannot be determined.
+
+- `ID variant with same number of bases for REF and ALT alleles`: a
+  substitution in an indel VCF.
+
+- `ALT allele of a multi-allele row is not a nucleotide sequence`: an
+  allele such as `*` on a row with several alleles.
+
+- `Variant with same REF and ALT`,
+  `Variant has empty REF or ALT alleles` and `REF or ALT is NA`.
+
+A row is not removed because it shares its position with another row.
+Two different indels at one position are both annotated, and a row with
+several `ALT` alleles (`ALT = "GC,GT"`) is split into one row per allele
+first. See the sections "Two variants at one position" and "Several ALT
+alleles on one row" in
+[`vcf_to_id_catalog()`](https://steverozen.github.io/mSigSpectra/reference/vcf_to_id_catalog.md).

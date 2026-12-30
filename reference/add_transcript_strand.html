@@ -3,13 +3,15 @@
 its POS, via GenomicRanges::findOverlaps() with type = &quot;within&quot;,
 and appends columns trans.start.pos, trans.end.pos, trans.strand,
 trans.Ensembl.gene.ID, trans.gene.symbol, plus bothstrand (TRUE if
-the variant falls in transcripts on both strands) and count (number of
-transcripts the variant falls in)."><meta property="og:description" content="For each variant, finds the transcripts in trans_ranges that contain
+the variant falls in transcripts on both strands) and count (the
+number of rows of the variant: the number of transcripts it falls in,
+or 1 when it is in none)."><meta property="og:description" content="For each variant, finds the transcripts in trans_ranges that contain
 its POS, via GenomicRanges::findOverlaps() with type = &quot;within&quot;,
 and appends columns trans.start.pos, trans.end.pos, trans.strand,
 trans.Ensembl.gene.ID, trans.gene.symbol, plus bothstrand (TRUE if
-the variant falls in transcripts on both strands) and count (number of
-transcripts the variant falls in)."></head><body>
+the variant falls in transcripts on both strands) and count (the
+number of rows of the variant: the number of transcripts it falls in,
+or 1 when it is in none)."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -49,8 +51,9 @@ transcripts the variant falls in)."></head><body>
 its <code>POS</code>, via <code><a href="https://rdrr.io/pkg/IRanges/man/findOverlaps-methods.html" class="external-link">GenomicRanges::findOverlaps()</a></code> with <code>type = "within"</code>,
 and appends columns <code>trans.start.pos</code>, <code>trans.end.pos</code>, <code>trans.strand</code>,
 <code>trans.Ensembl.gene.ID</code>, <code>trans.gene.symbol</code>, plus <code>bothstrand</code> (TRUE if
-the variant falls in transcripts on both strands) and <code>count</code> (number of
-transcripts the variant falls in).</p>
+the variant falls in transcripts on both strands) and <code>count</code> (the
+number of rows of the variant: the number of transcripts it falls in,
+or 1 when it is in none).</p>
     </div>
 
     <div class="section level2">
@@ -63,8 +66,9 @@ transcripts the variant falls in).</p>
 
 
 <dl><dt id="arg-df">df<a class="anchor" aria-label="anchor" href="#arg-df"></a></dt>
-<dd><p>A VCF as a data frame / data.table with columns <code>CHROM</code>,
-<code>POS</code>, <code>ALT</code>.</p></dd>
+<dd><p>A VCF as a <code>data.frame</code>, a <code>data.table</code> or a tibble, with columns
+<code>CHROM</code>, <code>POS</code>, <code>ALT</code>. It is converted to a
+<code>data.table</code>, and the table of the caller is not changed.</p></dd>
 
 
 <dt id="arg-ref-genome">ref_genome<a class="anchor" aria-label="anchor" href="#arg-ref-genome"></a></dt>
@@ -96,10 +100,10 @@ the output can have more rows than <code>df</code>. The rows of one variant diff
 only in the transcript columns, and each has its own transcript's
 strand in <code>trans.strand</code>. So a variant with <code>bothstrand</code> TRUE has some
 rows with <code>trans.strand</code> <code>"+"</code> and some with <code>"-"</code>. Count variants on
-unique <code>CHROM</code>, <code>POS</code>, <code>REF</code> and <code>ALT</code>, not on rows. The catalog builders
-(<code><a href="vcf_to_sbs_catalog.html">vcf_to_sbs_catalog()</a></code>, <code><a href="vcf_to_dbs_catalog.html">vcf_to_dbs_catalog()</a></code> and
+unique <code>CHROM</code>, <code>POS</code>, <code>REF</code> and <code>ALT</code>, not on rows. The functions that
+build spectra (<code><a href="vcf_to_sbs_catalog.html">vcf_to_sbs_catalog()</a></code>, <code><a href="vcf_to_dbs_catalog.html">vcf_to_dbs_catalog()</a></code> and
 <code><a href="vcf_to_id_catalog.html">vcf_to_id_catalog()</a></code>) remove these duplicates before counting, and
-leave variants with <code>bothstrand</code> TRUE out of the stranded catalogs.</p>
+leave variants with <code>bothstrand</code> TRUE out of the stranded spectra.</p>
 <p>Only <code>POS</code> is matched against the transcripts: a variant is in a
 transcript if and only if <code>POS</code> is between the transcript's start and end
 (inclusive, in genomic coordinates, so the transcript's strand does not
@@ -119,9 +123,20 @@ calls this after left-aligning each indel, so <code>POS</code> is the context ba
 of the left-aligned indel, and left-alignment can move <code>POS</code> across a
 transcript boundary. ICAMS has the same behavior. It is kept in this
 version for consistency and will be fixed in a later release.</p>
+<p>The chromosome names of <code>df</code> are matched to those of the transcript
+table with or without the prefix <code>chr</code>, and with <code>23</code> and <code>24</code> (human
+genome) or <code>20</code> and <code>21</code> (mouse genome) read as X and Y.</p>
+<p>This function does not remove rows. A chromosome that the transcript
+table does not have, such as the mitochondrial chromosome with the
+tables of the package, stops it with an error. So does a <code>df</code> that has
+two names of one chromosome, such as <code>23</code> and <code>X</code>. <code><a href="annotate_id_vcf.html">annotate_id_vcf()</a></code>
+and <code><a href="annotate_sbs_or_dbs_vcf.html">annotate_sbs_or_dbs_vcf()</a></code> remove the rows on such chromosomes
+before they call this function (see the section "Chromosome names" in
+<code><a href="annotate_id_vcf.html">annotate_id_vcf()</a></code>).</p>
 <p>If <code>trans_ranges</code> is <code>NULL</code> and no shipped table is available for the
 given <code>ref_genome</code>, returns <code>df</code> as a <code>data.table</code> unchanged (no strand
-columns added). If <code>df</code> has zero rows, it is returned unchanged.</p>
+columns added). If <code>df</code> has zero rows, it is returned as a <code>data.table</code>
+without new columns.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -72,15 +72,16 @@ chromosomes (contigs) are included in VCFs.
 0 ERRORs, 0 WARNINGs and 1 NOTE in each of the five environments of the
 r-lib/actions/check-r-package GitHub Actions matrix (macOS-latest release,
 Windows-latest release, Ubuntu-latest devel / release / oldrel-1, run
-https://github.com/steverozen/mSigSpectra/actions/runs/52470596969), with
+https://github.com/steverozen/mSigSpectra/actions/runs/52837152481), with
 the four CRAN incoming-feasibility environment variables set
 (`_R_CHECK_CRAN_INCOMING_`, `_R_CHECK_CRAN_INCOMING_REMOTE_`,
 `_R_CHECK_CRAN_INCOMING_CHECK_FILE_URIS_`,
 `_R_CHECK_CRAN_INCOMING_USE_ASPELL_`).
 
-0 ERRORs, 0 WARNINGs and 0 NOTEs on local `R CMD check --as-cran` runs on
-Linux under R 4.6.0 and under R-devel (2026-04-23 r89955), with the same
-four variables set and aspell installed.
+The devel job of that matrix ran R-devel (2026-12-29 r91195).
+
+0 ERRORs, 0 WARNINGs and 0 NOTEs on a local `R CMD check --as-cran` run on
+Linux under R 4.6.0, with the same four variables set and aspell installed.
 
 ## Notes seen on CI
 
@@ -93,7 +94,7 @@ No suitable spell-checker program found
 ```
 
 The GitHub Actions runners do not have aspell installed, so this NOTE comes
-from the runners and not from the package. The local checks, which do have
+from the runners and not from the package. The local check, which does have
 aspell, reported neither this NOTE nor a spelling NOTE.
 
 ## Reverse dependencies
